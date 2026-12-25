@@ -10,7 +10,8 @@
     "check": "node --check luma-runtime.js && node --check studio-pro.js && node --check tests/studio-pro.test.cjs && node --check tests/engine.test.cjs && node --check tests/runtime.test.cjs && node --check tests/browser-smoke.test.cjs && node tests/check-editor-script.cjs",
     "start:desktop": "electron .",
     "build:desktop": "electron-builder --publish never",
-    "prepare:android": "node scripts/prepare-android.cjs"
+    "prepare:android": "node scripts/prepare-android.cjs",
+    "benchmark": "node tests/compare-benchmark.cjs"
   },
   "engines": {
     "node": ">=18"
