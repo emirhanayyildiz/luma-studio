@@ -21,9 +21,9 @@ test('runtime allows safe Math functions', () => {
   const ast=runtime.compile('page A { text (Math.max(3, 7)) }');
   assert.equal(runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),7);
 });
-test('runtime rejects unsupported object member access', () => {
+test('runtime rejects unsupported object member calls', () => {
   const ast=runtime.compile('page A { text ("hello".toUpperCase()) }');
-  assert.throws(()=>runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),/özelliklerine erişim desteklenmiyor/);
+  assert.throws(()=>runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),/izin verilen Math fonksiyonları çağrılabilir/);
 });
 
 console.log(`Luma runtime tests passed (${checks} tests).`);
