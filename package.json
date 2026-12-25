@@ -6,7 +6,7 @@
   "scripts": {
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node tests/engine.test.cjs && node tests/runtime.test.cjs",
-    "test:browser": "node tests/browser-smoke.test.cjs && node tests/studio-pro.test.cjs",
+    "test:browser": "node tests/browser-smoke.test.cjs && node tests/studio-pro.test.cjs && node tests/stress.test.cjs",
     "check": "node --check luma-runtime.js && node --check studio-pro.js && node --check tests/studio-pro.test.cjs && node --check tests/engine.test.cjs && node --check tests/runtime.test.cjs && node --check tests/browser-smoke.test.cjs && node tests/check-editor-script.cjs",
     "start:desktop": "electron .",
     "build:desktop": "electron-builder --publish never",
