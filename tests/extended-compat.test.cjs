@@ -26,12 +26,6 @@ if (!engine) throw new Error('Unsupported BROWSER: ' + browserName);
       const largeProjectMs = performance.now() - started;
       if (largeProjectNodes !== 5000) throw new Error('Large project node count mismatch: ' + largeProjectNodes);
 
-      const viewportChecks = [];
-      for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
-        window.__unused = viewport;
-        viewportChecks.push(viewport.width);
-      }
-
       const longRunStarted = performance.now();
       let totalRendered = 0;
       for (let i = 0; i < 80; i++) {
@@ -45,15 +39,22 @@ if (!engine) throw new Error('Unsupported BROWSER: ' + browserName);
       const finalText = root.textContent.includes('Cycle 79');
       const heapBytes = performance.memory && Number.isFinite(performance.memory.usedJSHeapSize)
         ? performance.memory.usedJSHeapSize : null;
-      return { largeProjectNodes, largeProjectMs: Number(largeProjectMs.toFixed(2)), viewportChecks, cycles: 80, totalRendered, longRunMs: Number(longRunMs.toFixed(2)), finalText, heapBytes };
+      return { largeProjectNodes, largeProjectMs: Number(largeProjectMs.toFixed(2)), cycles: 80, totalRendered, longRunMs: Number(longRunMs.toFixed(2)), finalText, heapBytes };
     });
 
+    const viewportChecks = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(viewport);
+      const measured = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
+      viewportChecks.push(measured);
+    }
+    assert.deepEqual(viewportChecks.map(v => v.width), [390, 768, 1440]);
     assert.equal(result.largeProjectNodes, 5000);
     assert.equal(result.cycles, 80);
     assert.equal(result.totalRendered, 80000);
     assert.equal(result.finalText, true);
     assert.deepEqual(pageErrors, []);
-    console.log(JSON.stringify({ browser: browserName, viewport: '390x844 mobile-sized; responsive viewport sweep 390/768/1440', ...result }, null, 2));
+    console.log(JSON.stringify({ browser: browserName, viewportChecks, ...result }, null, 2));
     console.log('Extended compatibility, 5,000-node, 80-cycle sustained render test passed.');
   } finally {
     await browser.close();
