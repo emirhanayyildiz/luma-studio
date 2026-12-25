@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Luma browser smoke</title></head>
+<body><main id="app"></main><output id="result" data-test-result="PENDING"></output>
+<script src="../luma-runtime.js"></script>
+<script>
+(function () {
+  try {
+    LumaRuntime.mount('page Smoke { let count = 0 text "Count: " + count button "Increment" { onClick { count = count + 1 } } }', window);
+    const button = document.querySelector('#app button');
+    if (!button) throw new Error('button was not mounted');
+    button.click();
+    const text = document.querySelector('#app p');
+    if (!text || text.textContent !== 'Count: 1') throw new Error('state update failed: ' + (text && text.textContent));
+    document.getElementById('result').dataset.testResult = 'PASS';
+    document.getElementById('result').textContent = 'PASS';
+  } catch (error) {
+    const result = document.getElementById('result');
+    result.dataset.testResult = 'FAIL';
+    result.textContent = String(error && error.stack || error);
+  }
+})();
+</script></body></html>
