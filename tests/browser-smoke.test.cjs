@@ -20,12 +20,13 @@ const { chromium } = require('playwright');
       await new Promise(resolve => setTimeout(resolve, 0));
       button.click();
       await new Promise(resolve => setTimeout(resolve, 0));
-      return { name, text: document.querySelector('#app p')?.textContent, button: button.textContent };
+      return { name, text: document.querySelector('#app p')?.textContent, button: button.textContent, sameButton: document.querySelector('#app button') === button };
     });
     assert.equal(result.name, 'Smoke');
     assert.equal(result.text, 'Count: 2');
     assert.equal(result.button, 'Increment');
-    console.log('Browser smoke test passed: mount, render and click-driven state update.');
+    assert.equal(result.sameButton, true, 'DOM patching must preserve the existing button node');
+    console.log('Browser smoke test passed: mount, incremental DOM patching and click-driven state update.');
   } finally {
     await browser.close();
   }
