@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { lex, Parser, compile } = require('../luma-runtime.js');
+const engine = require('../luma-engine.js');
 let checks = 0;
 function test(name, fn) { fn(); checks++; console.log('✓ ' + name); }
 test('lexer handles identifiers, numbers and strings', () => { const t=lex('page Home { let count = 12; text "hello" }'); assert.ok(t.some(x=>x.type==='id'&&x.value==='Home')); assert.ok(t.some(x=>x.type==='number'&&x.value==='12')); assert.ok(t.some(x=>x.type==='string'&&x.value==='hello')); });
@@ -14,5 +15,7 @@ test('parser preserves source locations', () => { const n=compile('page A {\n  t
 test('parser builds component props and children', () => { const n=compile('page A { box [pad: 4] { text "Hi" } }').pages[0].body[0]; assert.equal(n.type,'component'); assert.equal(n.tag,'box'); assert.equal(n.children[0].label,'Hi'); });
 test('parser handles repeat and for statements', () => { const b=compile('page A { repeat 2 { text "x" } for item in items { text item } }').pages[0].body; assert.equal(b[0].type,'repeat'); assert.equal(b[1].type,'for'); });
 test('parser handles calls', () => { const n=compile('page A { text len("abc") }').pages[0].body[0]; assert.equal(n.labelExpr.type,'call'); });
+test('engine and runtime both parse variable assignment', () => { const source='page A { let count = 1; count = count + 1 }'; assert.equal(engine.compile(source).pages[0].body[1].type,'assign'); assert.equal(compile(source).pages[0].body[1].type,'assign'); });
+test('function parser rejects duplicate parameter names', () => assert.throws(()=>engine.compile('page A { fn sum(a,a) { return a } }'),/parametresi tekrar edemez/));
 test('parser rejects malformed component styles', () => assert.throws(()=>new Parser('page A { box [pad 4] {} }').parse(),/bekleniyordu/));
 console.log(`Luma engine tests passed (${checks} tests).`);
