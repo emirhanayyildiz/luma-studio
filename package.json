@@ -1,18 +1,29 @@
 {
   "name": "luma-studio",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
-  "description": "Luma web UI language prototype and standalone runtime",
+  "description": "Luma Studio — cross-platform Luma language editor",
   "scripts": {
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node tests/engine.test.cjs && node tests/runtime.test.cjs",
     "test:browser": "node tests/browser-smoke.test.cjs",
-    "check": "node --check luma-runtime.js && node --check tests/engine.test.cjs && node --check tests/runtime.test.cjs && node --check tests/browser-smoke.test.cjs && node tests/check-editor-script.cjs"
+    "check": "node --check luma-runtime.js && node --check tests/engine.test.cjs && node --check tests/runtime.test.cjs && node --check tests/browser-smoke.test.cjs && node tests/check-editor-script.cjs",
+    "start:desktop": "electron .",
+    "build:desktop": "electron-builder --publish never",
+    "prepare:android": "node scripts/prepare-android.cjs"
   },
   "engines": {
     "node": ">=18"
   },
   "devDependencies": {
-    "playwright": "^1.58.0"
+    "playwright": "^1.58.0",
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
+  },
+  "main": "electron-main.cjs",
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
   }
 }
