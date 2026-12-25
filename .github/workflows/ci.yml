@@ -28,5 +28,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run all tests
         run: npm test
+      - name: Compare LUMA with vanilla HTML CSS and JavaScript
+        run: npm run benchmark
       - name: Check JavaScript and editor integration
         run: npm run check
