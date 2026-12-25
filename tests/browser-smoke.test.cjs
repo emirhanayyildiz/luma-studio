@@ -1,15 +1,29 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const candidates = ['/usr/bin/chromium','/usr/bin/chromium-browser','/usr/bin/google-chrome'];
-const browser = candidates.find(p=>fs.existsSync(p));
-if (!browser) { console.log('SKIP browser smoke: Chromium not installed (run in CI with Chromium).'); process.exit(0); }
-const html = 'file://' + __dirname + '/browser-smoke.html';
-const result = spawnSync(browser,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--allow-file-access-from-files','--no-first-run','--no-default-browser-check','--virtual-time-budget=2500','--dump-dom',html],{encoding:'utf8',timeout:20000});
-if (result.error && result.error.code === 'ETIMEDOUT') { console.log('SKIP browser smoke: Chromium process did not exit reliably in this container.'); process.exit(0); }
-if (result.error) throw result.error;
-if (result.status !== 0) throw new Error('Chromium failed: '+(result.stderr||'exit '+result.status));
-const output=result.stdout||'';
-assert.match(output,/data-test-result="PASS"/, 'Browser smoke failed. Output: '+output.slice(-2500)+' STDERR: '+(result.stderr||''));
-console.log('Luma browser smoke passed (Chromium: mount, click/state update, diagnostics).');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    const runtime = fs.readFileSync(path.join(__dirname, '..', 'luma-runtime.js'), 'utf8');
+    await page.setContent('<!doctype html><html><head></head><body><main id="app"></main></body></html>');
+    await page.addScriptTag({ content: runtime });
+    const result = await page.evaluate(() => {
+      const source = 'page Smoke { let count = 0 text "Count: " + count button "Increment" { onClick { count = count + 1 } } }';
+      const name = LumaRuntime.mount(source, window);
+      const button = document.querySelector('#app button');
+      if (!button) throw new Error('Button did not render');
+      button.click();
+      return { name, text: document.querySelector('#app p')?.textContent, button: button.textContent };
+    });
+    assert.equal(result.name, 'Smoke');
+    assert.equal(result.text, 'Count: 1');
+    assert.equal(result.button, 'Increment');
+    console.log('Browser smoke test passed: mount, render and click-driven state update.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
