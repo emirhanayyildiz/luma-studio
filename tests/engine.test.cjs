@@ -1,0 +1,18 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { lex, Parser, compile } = require('../luma-runtime.js');
+let checks = 0;
+function test(name, fn) { fn(); checks++; console.log('✓ ' + name); }
+test('lexer handles identifiers, numbers and strings', () => { const t=lex('page Home { let count = 12; text "hello" }'); assert.ok(t.some(x=>x.type==='id'&&x.value==='Home')); assert.ok(t.some(x=>x.type==='number'&&x.value==='12')); assert.ok(t.some(x=>x.type==='string'&&x.value==='hello')); });
+test('lexer skips line and block comments', () => { const t=lex('// hi\n/* ok */ page A {}'); assert.equal(t.filter(x=>x.value==='page').length,1); });
+test('lexer reports unterminated comments', () => assert.throws(()=>lex('/* nope'),/Kapatılmamış yorum/));
+test('lexer reports unterminated strings', () => assert.throws(()=>lex('page A { text "no }'),/Kapatılmamış metin/));
+test('parser accepts multiple pages', () => assert.equal(compile('page A {} page B {}').pages.length,2));
+test('parser rejects empty programs', () => assert.throws(()=>compile('  '),/En az bir page/));
+test('parser rejects content outside a page', () => assert.throws(()=>compile('let x = 1'),/page SayfaAdi/));
+test('parser preserves source locations', () => { const n=compile('page A {\n  text "x"\n}').pages[0].body[0]; assert.equal(n.loc.line,2); assert.equal(n.loc.column,3); });
+test('parser builds component props and children', () => { const n=compile('page A { box [pad: 4] { text "Hi" } }').pages[0].body[0]; assert.equal(n.type,'component'); assert.equal(n.tag,'box'); assert.equal(n.children[0].label,'Hi'); });
+test('parser handles repeat and for statements', () => { const b=compile('page A { repeat 2 { text "x" } for item in items { text item } }').pages[0].body; assert.equal(b[0].type,'repeat'); assert.equal(b[1].type,'for'); });
+test('parser handles calls', () => { const n=compile('page A { text len("abc") }').pages[0].body[0]; assert.equal(n.labelExpr.type,'call'); });
+test('parser rejects malformed component styles', () => assert.throws(()=>new Parser('page A { box [pad 4] {} }').parse(),/bekleniyordu/));
+console.log(`Luma engine tests passed (${checks} tests).`);
