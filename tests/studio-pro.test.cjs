@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
     await page.locator('#ideRun').click();
     await page.waitForFunction(() => {
       const frame = document.querySelector('#ideFrame');
-      try { return frame.contentDocument?.body?.innerText.includes('Professional preview'); } catch { return false; }
+      try { return window.__lumaPreviewText?.includes('Professional preview'); } catch { return false; }
     });
     assert.match(await page.locator('#ideConsole').textContent(), /Önizleme yenilendi/);
     await page.locator('#code').fill('page Broken {');
