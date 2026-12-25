@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c12">
+<title>Luma Studio — Web Playground</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c12;--panel:#141622;--line:#2a2d3c;--text:#f3f1fa;--muted:#989bb0;--accent:#b9a0ff;--green:#9ee6bf;--red:#ff9aab}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,sans-serif}
+header{height:64px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:#11131d}
+.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(140deg,#e3d9ff,#9a78f4);display:grid;place-items:center;color:#21143b;font-weight:900;font-size:21px}
+.brand{font-weight:850;letter-spacing:.1em}.muted{color:var(--muted);font-size:12px}.spacer{flex:1}
+button{border:1px solid #393d50;background:#1a1d2a;color:var(--text);border-radius:9px;padding:9px 13px;font-weight:700;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#19122b}
+main{max-width:1440px;margin:auto;padding:20px}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:16px}.intro h1{font-size:24px;margin:0 0 6px}.intro p{margin:0;color:var(--muted)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.panel{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel);min-width:0}
+.panel-head{height:45px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-weight:750}
+textarea{display:block;width:100%;height:540px;resize:vertical;border:0;outline:0;background:#0e1018;color:#e7e2f5;padding:18px;font:13px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}
+.preview{height:540px;background:#fff;color:#181820;padding:22px;overflow:auto}
+.preview .empty{color:#6b7280;font-size:14px}
+.status{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--muted);background:#11131b;min-height:42px}
+.status.ok{color:var(--green)}.status.error{color:var(--red)}
+.note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6}
+@media(max-width:850px){main{padding:12px}.workspace{grid-template-columns:1fr}.intro{align-items:start;flex-direction:column}textarea,.preview{height:390px}header{padding:0 12px}}
+</style>
+</head>
+<body>
+<header><div class="logo">L</div><div class="brand">LUMA STUDIO</div><div class="spacer"></div><a href="https://github.com/emirhanayyildiz/luma-studio" style="color:#c9baff;text-decoration:none;font-size:12px">GitHub ↗</a></header>
+<main>
+<section class="intro"><div><h1>Luma Web Playground</h1><p>Tarayıcıda Luma kodunu yaz, derle ve önizle.</p></div><div><button id="reset">Örneği yükle</button> <button class="primary" id="run">▶ Derle ve önizle</button></div></section>
+<section class="workspace">
+<div class="panel"><div class="panel-head"><span>index.luma</span><span class="muted">Luma kaynak kodu</span></div><textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off">page Home {
+  title: "Merhaba Luma"
+
+  box [bg: "#f1edff", radius: 16px, pad: 24px, gap: 12px] {
+    text "Merhaba Dünya!" [color: "#5b3bb5", size: 28px, weight: bold]
+    text "Bu arayüz Luma AST üzerinden oluşturuldu." [color: "#454052", size: 15px]
+    button "Luma çalışıyor" [bg: "#8b6be8", color: "#ffffff", pad: 12px, radius: 9px]
+  }
+}</textarea></div>
+<div class="panel"><div class="panel-head"><span>Önizleme</span><span class="muted">Güvenli DOM render</span></div><div class="preview" id="preview"><p class="empty">Önizleme için “Derle ve önizle” düğmesine bas.</p></div></div>
+</section>
+<div class="status" id="status" role="status" aria-live="polite">Hazır. Kodunu düzenleyip derleyebilirsin.</div>
+<p class="note">Bu ilk Playground sürümü Luma sözdizimini gerçek derleyiciyle doğrular ve desteklenen statik bileşenleri önizler. Etkileşim olayları, döngüler ve tüm çalışma zamanı özellikleri henüz yürütülmez. Kullanıcı kodu HTML olarak enjekte edilmez; önizleme DOM API'leriyle oluşturulur.</p>
+</main>
+<script src="./luma-engine.js"></script>
+<script>
+const example=document.getElementById('source').value, source=document.getElementById('source'), preview=document.getElementById('preview'), status=document.getElementById('status');
+const get=(node,key,fallback)=>node.props&&node.props[key]?value(node.props[key],{}):fallback;
+function value(expr,env){
+ if(!expr)return '';
+ if(expr.type==='literal')return expr.value;
+ if(expr.type==='variable')return env[expr.name]??'';
+ if(expr.type==='unary'){const v=value(expr.arg,env);return expr.op==='!'?!v:-Number(v)}
+ if(expr.type==='binary'){const a=value(expr.left,env),b=value(expr.right,env);switch(expr.op){case '+':return typeof a==='string'||typeof b==='string'?String(a)+String(b):Number(a)+Number(b);case '-':return Number(a)-Number(b);case '*':return Number(a)*Number(b);case '/':return Number(a)/Number(b);case '%':return Number(a)%Number(b);case '==':case '===':return a===b;case '!=':case '!==':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b;case '&&':return a&&b;case '||':return a||b;default:return ''}}
+ return '';
+}
+function cssValue(v){return typeof v==='number'?String(v)+'px':String(v??'')}
+function make(tag,text){const el=document.createElement(tag);if(text!==undefined&&text!==null)el.textContent=String(text);return el}
+function render(node,parent,env){
+ if(node.type==='title'){document.title=String(value(node.value,env)||'Luma Playground');return}
+ if(node.type==='declare'){env[node.name]=value(node.value,env);return}
+ if(node.type==='if'){const list=value(node.test,env)?node.yes:node.no;list.forEach(n=>render(n,parent,env));return}
+ if(node.type==='repeat'||node.type==='for'||node.type==='fn'||node.type==='return'||node.type==='expression')return;
+ if(node.type!=='component')return;
+ const tags={box:'div',text:'p',button:'button',input:'input',image:'img',link:'a',form:'form'};
+ const el=make(tags[node.tag]||'div');
+ if(node.label!==null&&node.label!==undefined)el.textContent=node.label;
+ else if(node.labelExpr)el.textContent=String(value(node.labelExpr,env));
+ const style=el.style;
+ const map={bg:'background',color:'color',radius:'borderRadius',pad:'padding',gap:'gap',size:'fontSize',weight:'fontWeight',align:'textAlign',width:'width'};
+ for(const [key,prop] of Object.entries(map)){if(node.props&&node.props[key])style[prop]=cssValue(value(node.props[key],env))}
+ if(node.tag==='box'){style.display='flex';style.flexDirection='column';style.boxSizing='border-box'}
+ if(node.tag==='button'){el.type='button';style.border='0';style.cursor='default'}
+ if(node.tag==='input'){el.placeholder=el.textContent;el.value='';el.textContent=''}
+ if(node.tag==='image'){el.alt=el.textContent;el.removeAttribute('src');el.textContent=''}
+ if(node.tag==='link'){el.href='#';el.addEventListener('click',e=>e.preventDefault())}
+ parent.appendChild(el);
+ (node.children||[]).forEach(child=>render(child,el,{...env}));
+}
+function run(){
+ try{
+  if(!window.LumaEngine)throw new Error('Luma derleyicisi yüklenemedi.');
+  const ast=LumaEngine.compile(source.value);
+  preview.replaceChildren();
+  const page=ast.pages[0], root=make('div');root.style.maxWidth='760px';root.style.margin='0 auto';preview.appendChild(root);
+  const env={};page.body.forEach(node=>render(node,root,env));
+  if(!root.childNodes.length)root.appendChild(make('p','Derleme başarılı; bu sayfada önizlenebilir bileşen bulunamadı.'));
+  document.title=(page.name||'Luma')+' — Playground';
+  status.className='status ok';status.textContent='✓ Derleme başarılı · '+ast.pages.length+' sayfa tanımı bulundu · İlk sayfa önizleniyor.';
+ }catch(error){
+  status.className='status error';status.textContent='Derleme hatası: '+(error&&error.message?error.message:String(error));
+  preview.replaceChildren();const p=make('p',status.textContent);p.style.color='#b42336';preview.appendChild(p);
+ }
+}
+document.getElementById('run').addEventListener('click',run);
+document.getElementById('reset').addEventListener('click',()=>{source.value=example;run()});
+run();
+</script>
+</body></html>
