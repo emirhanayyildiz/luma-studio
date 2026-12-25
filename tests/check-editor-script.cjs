@@ -1,0 +1,10 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+assert.match(html, /luma-runtime\.js/, 'Studio must load the standalone runtime');
+assert.match(html, /LumaRuntime\.mount/, 'Studio must mount code with LumaRuntime');
+assert.match(html, /function exportHtml/, 'Studio must expose HTML export');
+assert.match(html, /function run\(/, 'Studio must expose the run action');
+console.log('Luma editor integration checks passed.');
