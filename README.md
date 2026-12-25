@@ -62,7 +62,7 @@ Projeyi yerel bilgisayarınızda test etmek için **Node.js 18+** yeterlidir:
 
 ```bash
 # Depoyu klonlayın / Clone the repository
-git clone https://github.com
+git clone https://github.com/emirhanayyildiz/luma-studio.git
 cd luma-studio
 
 # Birim ve sözdizimi testlerini çalıştırın / Run unit & syntax checks
