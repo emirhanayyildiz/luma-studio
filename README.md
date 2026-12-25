@@ -46,6 +46,14 @@ page SayacUygulamasi {
 
 ---
 
+## 🧪 Web Playground
+
+Tarayıcı üzerinden Luma sözdizimini deneyebilir ve desteklenen statik bileşenleri önizleyebilirsiniz:
+
+**[Luma Web Playground](https://github.com/emirhanayyildiz/luma-studio/blob/main/playground.html)** · [Playground kaynak kodu](playground.html)
+
+> İlk sürüm, gerçek Luma parser'ı ile derleme/doğrulama yapar ve temel statik bileşenleri DOM üzerinden önizler. Event handler yürütme, tam runtime ve tüm dil özellikleri henüz desteklenmez.
+
 ## 🛠️ Kurulum ve Testler / Setup & Testing
 
 Projeyi yerel bilgisayarınızda test etmek için **Node.js 18+** yeterlidir:
