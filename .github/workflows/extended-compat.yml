@@ -29,7 +29,6 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-          cache: npm
       - name: Install dependencies
         run: npm install
       - name: Install browser
@@ -54,7 +53,6 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-          cache: npm
       - name: Install dependencies
         run: npm install
       - name: Run syntax and integration checks
@@ -68,3 +66,92 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  android-emulator:
+    name: Android emulator · install and launch
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: latest
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+      - name: Install dependencies
+        run: npm install
+      - name: Prepare and build Android app
+        run: |
+          npm run prepare:android
+          npx cap add android
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Boot emulator, install and launch app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb install android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.gokradar.lumastudio 1
+            sleep 12
+            adb shell dumpsys activity activities | grep -q 'mResumedActivity.*com.gokradar.lumastudio'
+            adb shell screencap -p /sdcard/luma-android.png
+            adb pull /sdcard/luma-android.png luma-android-emulator.png
+      - name: Upload Android emulator screenshot
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: luma-android-emulator-screenshot
+          path: luma-android-emulator.png
+          if-no-files-found: error
+
+  ios-simulator:
+    name: iOS simulator · build, install and launch
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Install dependencies and iOS platform
+        run: |
+          npm install
+          npm install --no-save @capacitor/ios@7.4.3
+      - name: Generate and sync iOS project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+      - name: Build for iOS simulator
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Boot simulator, install and launch
+        run: |
+          DEVICE_ID=$(xcrun simctl list devices available | grep -m 1 -E 'iPhone.*\([A-F0-9-]{36}\)' | sed -E 's/.*\(([A-F0-9-]{36})\).*/\1/')
+          test -n "$DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$DEVICE_ID" com.gokradar.lumastudio
+          xcrun simctl io "$DEVICE_ID" screenshot luma-ios-simulator.png
+      - name: Upload iOS simulator screenshot
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: luma-ios-simulator-screenshot
+          path: luma-ios-simulator.png
+          if-no-files-found: error
