@@ -35,9 +35,7 @@ jobs:
       - name: Install browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser smoke and extended stress tests
-        run: |
-          npx playwright install --with-deps ${{ matrix.browser }}
-          BROWSER=${{ matrix.browser }} node tests/extended-compat.test.cjs
+        run: BROWSER=${{ matrix.browser }} node tests/extended-compat.test.cjs
         env:
           CI: true
 
