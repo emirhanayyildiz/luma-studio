@@ -1,5 +1,7 @@
 # ✨ Luma Studio (`v0.5.0`)
 
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-playground.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
+
 **Luma**, sıfır dış bağımlılıkla (zero-dependency) geliştirilmiş, modern ve sade sözdizimine sahip bildirimsel (declarative) bir **Web UI programlama dili** ve bağımsız çalışma zamanı (**standalone runtime**) motorudur.
 
 **Luma** is a zero-dependency, declarative **Web UI programming language** and standalone runtime engine built from scratch with its own tokenizer, parser, AST compiler, and reactive state system.
