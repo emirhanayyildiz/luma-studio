@@ -12,4 +12,18 @@ test('const declarations retained in AST', () => assert.equal(runtime.compile('p
 test('if statements compile', () => assert.equal(runtime.compile('page A { if true { text "yes" } else { text "no" } }').pages[0].body[0].type,'if'));
 test('functions and return compile', () => { const ast=runtime.compile('page A { fn add(a,b) { return a+b } }'); assert.equal(ast.pages[0].body[0].type,'fn'); });
 test('assignment is represented in AST', () => { const ast=runtime.compile('page A { let n = 1; n = n + 1 }'); assert.equal(ast.pages[0].body[1].type,'assign'); });
+
+test('runtime blocks prototype and constructor access', () => {
+  const ast=runtime.compile('page A { text "x".constructor }');
+  assert.throws(()=>runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),/özellik erişime kapalı/);
+});
+test('runtime allows safe Math functions', () => {
+  const ast=runtime.compile('page A { text Math.max(3, 7) }');
+  assert.equal(runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),7);
+});
+test('runtime rejects unsupported object member access', () => {
+  const ast=runtime.compile('page A { text "hello".toUpperCase() }');
+  assert.throws(()=>runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),/özelliklerine erişim desteklenmiyor/);
+});
+
 console.log(`Luma runtime tests passed (${checks} tests).`);
