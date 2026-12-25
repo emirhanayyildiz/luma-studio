@@ -57,3 +57,4 @@ function compile(source) {
   return ast;
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { lex, Parser, compile };
+if (typeof window !== 'undefined') window.LumaEngine = { lex, Parser, compile };
