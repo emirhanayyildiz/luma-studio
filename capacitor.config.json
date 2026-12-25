@@ -1,0 +1,6 @@
+{
+  "appId": "com.gokradar.lumastudio",
+  "appName": "Luma Studio",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
