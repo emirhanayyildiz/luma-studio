@@ -1,6 +1,6 @@
 'use strict';
 const CACHE = 'luma-studio-v0.6.0';
-const FILES = ['./', './index.html', './luma-runtime.js', './manifest.json', './icons/luma-192.png', './icons/luma-512.png'];
+const FILES = ['./', './index.html', './luma-runtime.js', './manifest.json', './icons/luma.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
