@@ -64,10 +64,121 @@ function toCssValue(key,value){if(value===null||value===undefined)return '';let 
 function evaluate(node,env,functions){if(node.type==='literal')return node.value;if(node.type==='variable'){if(node.name in env)return env[node.name];if(node.name==='Math')return Math;throw new Error('Tanımsız değişken: '+node.name)}if(node.type==='unary'){const v=evaluate(node.arg,env,functions);return node.op==='!'?!v:-Number(v)}if(node.type==='member'){const o=evaluate(node.object,env,functions);const key=node.property;if(['__proto__','prototype','constructor','caller','callee','arguments'].includes(key))throw new Error('Güvenlik nedeniyle bu özellik erişime kapalı: '+key);if(o==null)throw new Error('Özelliğe erişilemiyor: '+key);if(o===Math){if(!['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign','PI','E'].includes(key))throw new Error('Math özelliğine erişim izni yok: '+key);return o[key]}if(typeof o==='string'&&key==='length')return o.length;if(Array.isArray(o)&&key==='length')return o.length;if(typeof o==='object'&&(Object.getPrototypeOf(o)===Object.prototype||Object.getPrototypeOf(o)===null)&&Object.prototype.hasOwnProperty.call(o,key))return o[key];throw new Error('Bu nesnenin özelliklerine erişim desteklenmiyor: '+key)}if(node.type==='binary'){const a=evaluate(node.left,env,functions);if(node.op==='&&')return a&&evaluate(node.right,env,functions);if(node.op==='||')return a||evaluate(node.right,env,functions);const b=evaluate(node.right,env,functions);switch(node.op){case '+':return typeof a==='string'||typeof b==='string'?String(a)+String(b):Number(a)+Number(b);case '-':return Number(a)-Number(b);case '*':return Number(a)*Number(b);case '/':return Number(a)/Number(b);case '%':return Number(a)%Number(b);case '==':case '===':return a===b;case '!=':case '!==':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b}}if(node.type==='call'){const args=node.args.map(x=>evaluate(x,env,functions));if(node.callee.type==='variable'){const name=node.callee.name;if(name==='notify')return alert(String(args[0]??''));if(name==='navigate'){location.href=String(args[0]??'/');return}if(name==='log'){console.log(...args);return}if(name==='len')return args[0]?.length??0;if(name==='str')return String(args[0]);if(name==='num')return Number(args[0]);if(name==='fetchJson')return fetch(String(args[0])).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});if(functions[name])return functions[name](args);throw new Error('Bilinmeyen fonksiyon: '+name)}if(node.callee.type==='member'){if(node.callee.object.type!=='variable'||node.callee.object.name!=='Math'||!['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign'].includes(node.callee.property))throw new Error('Yalnızca izin verilen Math fonksiyonları çağrılabilir');return Math[node.callee.property](...args)}const fn=evaluate(node.callee,env,functions);if(typeof fn!=='function')throw new Error('Bu ifade çağrılabilir değil');return fn(...args)}throw new Error('Desteklenmeyen ifade')}
 function runStatements(statements,env,functions,renderContext){for(const s of statements){renderContext.currentNode=s;try{switch(s.type){case 'title':renderContext.doc.title=String(evaluate(s.value,env,functions))+' · Luma';break;case 'declare':{if(!Object.prototype.hasOwnProperty.call(env,'__lumaDeclarationSites'))Object.defineProperty(env,'__lumaDeclarationSites',{value:new Map(),enumerable:false});const site=s.loc?s.loc.offset:null;if(env.__lumaDeclarationSites.has(s.name)){if(env.__lumaDeclarationSites.get(s.name)!==site)throw new Error('Bu kapsamda değişken zaten tanımlı: '+s.name);break;}env.__lumaDeclarationSites.set(s.name,site);const value=evaluate(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!Object.prototype.hasOwnProperty.call(env,'__lumaConstBindings'))Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}break;}case 'assign':{let scope=env;while(scope&&!Object.prototype.hasOwnProperty.call(scope,s.name))scope=Object.getPrototypeOf(scope);if(!scope||scope===Object.prototype)throw new Error('Tanımsız değişkene atama: '+s.name);if(scope.__lumaConstBindings&&scope.__lumaConstBindings.has(s.name))throw new Error('const değişkenine yeniden değer atanamaz: '+s.name);scope[s.name]=evaluate(s.value,env,functions);if(renderContext.refresh)renderContext.refresh();break;}case 'if':runStatements(evaluate(s.test,env,functions)?s.yes:s.no,env,functions,renderContext);break;case 'repeat':{let n=Number(evaluate(s.count,env,functions));if(!Number.isInteger(n)||n<0||n>1000)throw new Error('repeat sayısı 0 ile 1000 arasında tam sayı olmalı');for(let i=0;i<n;i++){const child=Object.create(env);child.index=i;runStatements(s.body,child,functions,renderContext)}break}case 'for':{const list=evaluate(s.list,env,functions);if(!Array.isArray(list)&&typeof list!=='string')throw new Error('for ... in bir dizi veya metin bekliyor');if(list.length>1000)throw new Error('for en fazla 1000 öğe çalıştırabilir');for(const item of list){const child=Object.create(env);child[s.name]=item;runStatements(s.body,child,functions,renderContext)}break}case 'fn':{if(!Object.prototype.hasOwnProperty.call(functions,'__lumaDeclarationSites'))Object.defineProperty(functions,'__lumaDeclarationSites',{value:new Map(),enumerable:false});const site=s.loc?s.loc.offset:null;if(functions.__lumaDeclarationSites.has(s.name)){if(functions.__lumaDeclarationSites.get(s.name)!==site)throw new Error('Fonksiyon zaten tanımlı: '+s.name);break;}functions.__lumaDeclarationSites.set(s.name,site);functions[s.name]=(args)=>{if(args.length!==s.args.length)throw new Error(s.name+' fonksiyonu '+s.args.length+' parametre bekliyor; '+args.length+' gönderildi');const local=Object.create(env);s.args.forEach((n,i)=>local[n]=args[i]);try{runStatements(s.body,local,functions,renderContext)}catch(e){if(e&&e.__lumaReturn)return e.value;throw e}};break;}case 'return':{const e=new Error('return');e.__lumaReturn=true;e.value=evaluate(s.value,env,functions);throw e}case 'expression':evaluate(s.expression,env,functions);break;case 'component':renderComponent(s,env,functions,renderContext);break;default:throw new Error('Bilinmeyen komut: '+s.type)}}catch(error){if(error&&typeof error==='object'&&!error.lumaLocation&&s.loc)error.lumaLocation={line:s.loc.line,column:s.loc.column,offset:s.loc.offset};throw error}}}
 function safeUrl(value,kind){const raw=String(value??'').trim();if(!raw)return '';if(/^[\u0000-\u0020]*(javascript|vbscript):/i.test(raw))throw new Error('Güvenli olmayan URL engellendi');if(kind==='link'&&/^(data|blob):/i.test(raw))throw new Error('Link için data/blob URL engellendi');if(kind==='image'&&/^data:/i.test(raw)&&!/^data:image\/(png|gif|jpeg|webp);base64,/i.test(raw))throw new Error('Güvenli olmayan görsel URL engellendi');return raw}
-function renderComponent(node,env,functions,ctx){const doc=ctx.doc;const tags={box:'div',text:'p',button:'button',input:'input',image:'img',link:'a',form:'form'};const el=doc.createElement(tags[node.tag]);if(node.name)el.id=node.name;if(node.tag==='box'){el.style.display='flex';el.style.flexDirection='column';el.style.boxSizing='border-box'}if(node.tag==='button'){el.type='button';el.style.cursor='pointer'}const labelValue=node.labelExpr?evaluate(node.labelExpr,env,functions):node.label;if(node.tag==='input'){el.type=String(node.props.type?evaluate(node.props.type,env,functions):'text');if(labelValue)el.placeholder=labelValue}if(node.tag==='image'){el.alt=labelValue||''}if(node.tag==='link')el.textContent=labelValue||'';else if(labelValue!==null)el.textContent=String(labelValue);for(const [k,v] of Object.entries(node.props)){let val;try{val=evaluate(v,env,functions)}catch(err){if(v.type==='variable')val=v.name;else throw err}if(k==='src'&&node.tag==='image'){const url=safeUrl(val,'image');el.src=url}else if(k==='href'&&node.tag==='link'){const url=safeUrl(val,'link');el.href=url;}else if(k==='value'&&node.tag==='input')el.value=String(val);else if(k==='placeholder'&&node.tag==='input')el.placeholder=String(val);else if(unitStyle[k])el.style[unitStyle[k]]=toCssValue(k,val);else if(k==='id')el.id=String(val);else if(k==='type'&&node.tag==='input')el.type=String(val);else if(k==='disabled')el.disabled=Boolean(val);else if(k==='required')el.required=Boolean(val);else if(k==='class')el.className=String(val)}
- if(node.tag==='input'&&node.events.onInput)el.addEventListener('input',()=>{try{const local=Object.create(env);local.value=el.value;runStatements(node.events.onInput,local,functions,ctx)}catch(e){ctx.error(e)}});if(node.tag==='form'&&node.events.onSubmit)el.addEventListener('submit',e=>{e.preventDefault();try{const local=Object.create(env);local.form=el;runStatements(node.events.onSubmit,local,functions,ctx)}catch(err){ctx.error(err)}});if(node.events.onClick)el.addEventListener('click',()=>{try{const local=Object.create(env);local.event={};runStatements(node.events.onClick,local,functions,ctx)}catch(e){ctx.error(e)}});
- ctx.parent.appendChild(el);const old=ctx.parent;ctx.parent=el;try{runStatements(node.children,env,functions,ctx)}finally{ctx.parent=old}}
-function executeLuma(source,targetWindow){const ast=compile(source);const doc=targetWindow.document;const root=doc.getElementById('app');if(!root)throw new Error('HTML içinde #app kökü bulunamadı');root.replaceChildren();const style=doc.createElement('style');style.textContent='body{margin:0;padding:24px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{width:100%;max-width:760px;margin:auto}.luma-error{white-space:pre-wrap;background:#351820;color:#ffd9df;padding:16px;border-radius:12px}button,input{font:inherit;padding:10px;border-radius:8px}';if(!doc.getElementById('luma-runtime-style')){style.id='luma-runtime-style';doc.head.appendChild(style)}let page=ast.pages[0];const env=Object.create(null),functions=Object.create(null);const ctx={doc,parent:root,error:e=>{console.error(e);const loc=e&&e.lumaLocation;const message=(e&&e.message||String(e))+(loc?`\nSatır ${loc.line}, sütun ${loc.column}`:'');root.replaceChildren();const panel=doc.createElement('pre');panel.className='luma-error';panel.setAttribute('role','alert');panel.textContent='Luma çalışma hatası: '+message;root.appendChild(panel)},refresh:null,currentNode:null};const snapshot=()=>{const active=doc.activeElement;const activeInfo=active&&root.contains(active)?{id:active.id,name:active.getAttribute('name'),tag:active.tagName,index:[...root.querySelectorAll('input,textarea,select,button,a,[tabindex]')].indexOf(active),start:typeof active.selectionStart==='number'?active.selectionStart:null,end:typeof active.selectionEnd==='number'?active.selectionEnd:null}:null;const controls=[...root.querySelectorAll('input,textarea,select')].map((el,index)=>({id:el.id,name:el.getAttribute('name'),index,value:el.value,checked:el.checked}));return {activeInfo,controls,scrollX:targetWindow.scrollX,scrollY:targetWindow.scrollY,rootScrollTop:root.scrollTop}};const restore=snap=>{for(const c of snap.controls){const el=(c.id&&root.querySelector('#'+targetWindow.CSS.escape(c.id)))||(c.name&&root.querySelector(`[name=\"${c.name.replace(/\"/g,'\\\"')}\"]`))||root.querySelectorAll('input,textarea,select')[c.index];if(el&&!(el.hasAttribute('data-luma-controlled'))){el.value=c.value;if('checked'in el)el.checked=c.checked}}const a=snap.activeInfo;if(a){const el=(a.id&&root.querySelector('#'+targetWindow.CSS.escape(a.id)))||(a.name&&root.querySelector(`[name=\"${a.name.replace(/\"/g,'\\\"')}\"]`))||root.querySelectorAll('input,textarea,select,button,a,[tabindex]')[a.index];if(el){el.focus({preventScroll:true});if(a.start!==null&&typeof el.setSelectionRange==='function')try{el.setSelectionRange(a.start,a.end)}catch(_){}}}targetWindow.scrollTo(snap.scrollX,snap.scrollY);root.scrollTop=snap.rootScrollTop};const render=(preserve=true)=>{const snap=preserve?snapshot():null;root.replaceChildren();ctx.parent=root;try{runStatements(page.body,env,functions,ctx)}catch(e){if(!e.__lumaReturn)throw e}if(snap)restore(snap)};ctx.refresh=()=>{if(ctx.refreshQueued)return;ctx.refreshQueued=true;queueMicrotask(()=>{ctx.refreshQueued=false;try{render(true)}catch(e){ctx.error(e)}})};render(false);return page.name}
+function renderComponent(node,env,functions,ctx){
+ const doc=ctx.doc;
+ const tags={box:'div',text:'p',button:'button',input:'input',image:'img',link:'a',form:'form'};
+ const tag=tags[node.tag];
+ const key=node.loc?node.loc.offset:node;
+ let el=ctx.previousNodes.get(key);
+ if(el&&el.tagName.toLowerCase()!==tag)el=null;
+ if(!el)el=doc.createElement(tag);
+ ctx.nextNodes.set(key,el);
+ if(node.name)el.id=node.name;else if(el.__lumaHadName)el.removeAttribute('id');
+ el.__lumaHadName=!!node.name;
+ if(node.tag==='box'){el.style.display='flex';el.style.flexDirection='column';el.style.boxSizing='border-box'}
+ if(node.tag==='button'){el.type='button';el.style.cursor='pointer'}
+ const labelValue=node.labelExpr?evaluate(node.labelExpr,env,functions):node.label;
+ if(node.tag==='input'){el.type=String(node.props.type?evaluate(node.props.type,env,functions):'text');if(labelValue!==null&&labelValue!==undefined)el.placeholder=String(labelValue)}
+ else if(node.tag==='image'){el.alt=labelValue||''}
+ else{
+  if(labelValue!==null&&labelValue!==undefined){
+   if(!el.__lumaLabelNode)el.__lumaLabelNode=doc.createTextNode('');
+   el.__lumaLabelNode.nodeValue=String(labelValue);
+   if(el.__lumaLabelNode.parentNode!==el)el.insertBefore(el.__lumaLabelNode,el.firstChild);
+  }else if(el.__lumaLabelNode){el.__lumaLabelNode.remove();el.__lumaLabelNode=null}
+ }
+ const previousProps=el.__lumaProps||new Set();
+ const currentProps=new Set(Object.keys(node.props));
+ for(const oldKey of previousProps){
+  if(currentProps.has(oldKey))continue;
+  if(unitStyle[oldKey])el.style[unitStyle[oldKey]]='';
+  else if(oldKey==='disabled'||oldKey==='required')el[oldKey]=false;
+  else if(oldKey==='value')el.value='';
+  else if(oldKey==='placeholder')el.placeholder='';
+  else if(oldKey==='class')el.className='';
+  else if(oldKey==='id'||oldKey==='src'||oldKey==='href'||oldKey==='type')el.removeAttribute(oldKey);
+ }
+ for(const [k,v] of Object.entries(node.props)){
+  let val;
+  try{val=evaluate(v,env,functions)}catch(err){if(v.type==='variable')val=v.name;else throw err}
+  if(k==='src'&&node.tag==='image'){const url=safeUrl(val,'image');if(el.getAttribute('src')!==url)el.setAttribute('src',url)}
+  else if(k==='href'&&node.tag==='link'){const url=safeUrl(val,'link');if(el.getAttribute('href')!==url)el.setAttribute('href',url)}
+  else if(k==='value'&&node.tag==='input'){const value=String(val);if(el.value!==value)el.value=value}
+  else if(k==='placeholder'&&node.tag==='input')el.placeholder=String(val)
+  else if(unitStyle[k]){const css=toCssValue(k,val);if(el.style[unitStyle[k]]!==css)el.style[unitStyle[k]]=css}
+  else if(k==='id')el.id=String(val);
+  else if(k==='type'&&node.tag==='input')el.type=String(val);
+  else if(k==='disabled')el.disabled=Boolean(val);
+  else if(k==='required')el.required=Boolean(val);
+  else if(k==='class')el.className=String(val);
+ }
+ el.__lumaProps=currentProps;
+ el.__lumaEventState={node,env,functions,ctx};
+ if(!el.__lumaListeners){
+  el.__lumaListeners=true;
+  el.addEventListener('click',()=>{const s=el.__lumaEventState;if(!s||!s.node.events.onClick)return;try{const local=Object.create(s.env);local.event={};runStatements(s.node.events.onClick,local,s.functions,s.ctx)}catch(e){s.ctx.error(e)}});
+  el.addEventListener('input',()=>{const s=el.__lumaEventState;if(!s||!s.node.events.onInput)return;try{const local=Object.create(s.env);local.value=el.value;runStatements(s.node.events.onInput,local,s.functions,s.ctx)}catch(e){s.ctx.error(e)}});
+  el.addEventListener('submit',e=>{const s=el.__lumaEventState;if(!s||!s.node.events.onSubmit)return;e.preventDefault();try{const local=Object.create(s.env);local.form=el;runStatements(s.node.events.onSubmit,local,s.functions,s.ctx)}catch(err){s.ctx.error(err)}});
+ }
+ const parent=ctx.parent;
+ let cursor=ctx.parentCursors.get(parent);
+ if(cursor===undefined)cursor=parent.firstChild;
+ if(el.parentNode!==parent||el!==cursor)parent.insertBefore(el,cursor||null);
+ ctx.parentCursors.set(parent,el.nextSibling);
+ const oldParent=ctx.parent;
+ ctx.parent=el;
+ ctx.parentCursors.set(el,el.__lumaLabelNode?el.__lumaLabelNode.nextSibling:el.firstChild);
+ try{runStatements(node.children,env,functions,ctx)}
+ finally{
+  let stale=ctx.parentCursors.get(el);
+  while(stale){const next=stale.nextSibling;el.removeChild(stale);stale=next}
+  ctx.parent=oldParent;
+ }
+}
+function executeLuma(source,targetWindow){
+ const ast=compile(source);
+ const doc=targetWindow.document;
+ const root=doc.getElementById('app');
+ if(!root)throw new Error('HTML içinde #app kökü bulunamadı');
+ root.replaceChildren();
+ const style=doc.createElement('style');
+ style.textContent='body{margin:0;padding:24px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{width:100%;max-width:760px;margin:auto}.luma-error{white-space:pre-wrap;background:#351820;color:#ffd9df;padding:16px;border-radius:12px}button,input{font:inherit;padding:10px;border-radius:8px}';
+ if(!doc.getElementById('luma-runtime-style')){style.id='luma-runtime-style';doc.head.appendChild(style)}
+ const page=ast.pages[0];
+ const env=Object.create(null),functions=Object.create(null);
+ const ctx={
+  doc,parent:root,error:e=>{
+   console.error(e);
+   const loc=e&&e.lumaLocation;
+   const message=(e&&e.message||String(e))+(loc?'\\nSatır '+loc.line+', sütun '+loc.column:'');
+   root.replaceChildren();
+   const panel=doc.createElement('pre');
+   panel.className='luma-error';
+   panel.setAttribute('role','alert');
+   panel.textContent='Luma çalışma hatası: '+message;
+   root.appendChild(panel);
+  },refresh:null,currentNode:null,
+  previousNodes:new Map(),nextNodes:new Map(),parentCursors:new WeakMap()
+ };
+ const render=()=>{
+  ctx.previousNodes=ctx.nextNodes;
+  ctx.nextNodes=new Map();
+  ctx.parentCursors=new WeakMap();
+  ctx.parent=root;
+  ctx.parentCursors.set(root,root.firstChild);
+  try{runStatements(page.body,env,functions,ctx)}
+  catch(e){if(!e.__lumaReturn)throw e}
+  let stale=ctx.parentCursors.get(root);
+  while(stale){const next=stale.nextSibling;root.removeChild(stale);stale=next}
+ };
+ ctx.refresh=()=>{
+  if(ctx.refreshQueued)return;
+  ctx.refreshQueued=true;
+  queueMicrotask(()=>{ctx.refreshQueued=false;try{render()}catch(e){ctx.error(e)}});
+ };
+ render();
+ return page.name;
+}
 function createState(initial={},onChange=()=>{}){if(!initial||typeof initial!=='object'||Array.isArray(initial))throw new TypeError('state başlangıcı bir nesne olmalı');const proxy=new Proxy({...initial},{set(target,key,value){const old=target[key];if(Object.is(old,value))return true;target[key]=value;onChange({key, value, old, state:proxy});return true},deleteProperty(target,key){if(!(key in target))return true;const old=target[key];delete target[key];onChange({key, value:undefined, old, state:proxy});return true}});return proxy;}
 const LumaRuntime={lex, Parser, compile, evaluate, mount:executeLuma, createState, version:"0.6.0"};
 if(typeof window!=="undefined")window.LumaRuntime=LumaRuntime;
