@@ -8,7 +8,7 @@ fs.mkdirSync(path.join(out, 'icons'), { recursive: true });
 for (const file of ['index.html', 'luma-runtime.js', 'manifest.json', 'sw.js']) {
   fs.copyFileSync(path.join(root, file), path.join(out, file));
 }
-for (const file of ['luma-192.png', 'luma-512.png']) {
+for (const file of ['luma.svg']) {
   fs.copyFileSync(path.join(root, 'icons', file), path.join(out, 'icons', file));
 }
 console.log('Android web assets prepared in www/.');
