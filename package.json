@@ -4,10 +4,15 @@
   "private": true,
   "description": "Luma web UI language prototype and standalone runtime",
   "scripts": {
-    "test": "node tests/engine.test.cjs && node tests/runtime.test.cjs && node tests/browser-smoke.test.cjs",
+    "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node tests/engine.test.cjs && node tests/runtime.test.cjs",
     "test:browser": "node tests/browser-smoke.test.cjs",
     "check": "node --check luma-runtime.js && node --check tests/engine.test.cjs && node --check tests/runtime.test.cjs && node --check tests/browser-smoke.test.cjs && node tests/check-editor-script.cjs"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  }
 }
