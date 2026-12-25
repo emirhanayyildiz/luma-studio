@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     await page.setContent('<!doctype html><html><head></head><body><main id="app"></main></body></html>');
     await page.addScriptTag({ content: runtime });
     const result = await page.evaluate(() => {
-      const source = 'page Smoke { let count = 0 text "Count: " + count button "Increment" { onClick { count = count + 1 } } }';
+      const source = 'page Smoke { let count = 0 text ("Count: " + count) button "Increment" { onClick { count = count + 1 } } }';
       const name = LumaRuntime.mount(source, window);
       const button = document.querySelector('#app button');
       if (!button) throw new Error('Button did not render');
