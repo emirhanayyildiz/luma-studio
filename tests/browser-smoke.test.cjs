@@ -11,12 +11,13 @@ const { chromium } = require('playwright');
     const runtime = fs.readFileSync(path.join(__dirname, '..', 'luma-runtime.js'), 'utf8');
     await page.setContent('<!doctype html><html><head></head><body><main id="app"></main></body></html>');
     await page.addScriptTag({ content: runtime });
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate(async () => {
       const source = 'page Smoke { let count = 0 text ("Count: " + count) button "Increment" { onClick { count = count + 1 } } }';
       const name = LumaRuntime.mount(source, window);
       const button = document.querySelector('#app button');
       if (!button) throw new Error('Button did not render');
       button.click();
+      await new Promise(resolve => setTimeout(resolve, 0));
       return { name, text: document.querySelector('#app p')?.textContent, button: button.textContent };
     });
     assert.equal(result.name, 'Smoke');
