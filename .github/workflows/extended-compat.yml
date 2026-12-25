@@ -1,0 +1,72 @@
+name: LUMA Extended Compatibility
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luma-extended-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-compatibility:
+    name: Browser compatibility · ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Install browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run browser smoke and extended stress tests
+        run: |
+          npx playwright install --with-deps ${{ matrix.browser }}
+          BROWSER=${{ matrix.browser }} node tests/extended-compat.test.cjs
+        env:
+          CI: true
+
+  desktop-packaging:
+    name: Desktop package · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Run syntax and integration checks
+        run: npm run check
+      - name: Build native desktop installer
+        run: npm run build:desktop
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: luma-desktop-${{ runner.os }}
+          path: dist/*
+          if-no-files-found: error
+
