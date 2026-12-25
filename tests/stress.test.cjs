@@ -38,9 +38,9 @@ const { chromium } = require('playwright');
     assert.equal(stress.stableIdentity, true, 'a fresh mount should not reuse stale nodes from the previous page');
     assert.equal(stress.replacementClean, true, 'repeated mounts should remove stale content');
 
-    assert.throws(() => page.evaluate(() => LumaRuntime.mount('page Broken { repeat 1001 { text "x" } }', window)), /repeat sayısı/);
-    assert.throws(() => page.evaluate(() => LumaRuntime.mount('page Unsafe { link "click" [href: "javascript:alert(1)"] }', window)), /Güvenli olmayan URL/);
-    assert.throws(() => page.evaluate(() => LumaRuntime.mount('page Broken {', window)), /bekleniyordu/);
+    await assert.rejects(page.evaluate(() => LumaRuntime.mount('page Broken { repeat 1001 { text "x" } }', window)), /repeat sayısı/);
+    await assert.rejects(page.evaluate(() => LumaRuntime.mount('page Unsafe { link "click" [href: "javascript:alert(1)"] }', window)), /Güvenli olmayan URL/);
+    await assert.rejects(page.evaluate(() => LumaRuntime.mount('page Broken {', window)), /bekleniyordu/);
 
     assert.deepEqual(errors, [], 'browser should not report uncaught page errors');
     console.log('Extended browser stress tests passed: 1,000-node render, 20 repeated remount cycles, CSS, stale-node cleanup, repeat limit, unsafe URL rejection and malformed syntax.');
