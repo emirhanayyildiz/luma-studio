@@ -34,6 +34,16 @@ const { chromium } = require('playwright');
       try { return window.__lumaPreviewText?.includes('Professional preview'); } catch { return false; }
     });
     assert.match(await page.locator('#ideConsole').textContent(), /Önizleme yenilendi/);
+    let popupOpened = false;
+    page.on('popup', () => { popupOpened = true; });
+    await page.locator('#runBtn').click();
+    await page.waitForTimeout(100);
+    assert.equal(popupOpened, false, 'primary Run button should use the embedded preview');
+    await page.keyboard.press('Control+Shift+P');
+    await page.getByRole('dialog', { name: 'Komut paleti' }).waitFor();
+    await page.getByRole('searchbox', { name: 'Komut ara' }).fill('biçimlendir');
+    await page.getByRole('button', { name: /Kodu biçimlendir/ }).click();
+    assert.equal(await page.getByRole('dialog').count(), 0, 'command palette should close after selecting a command');
     await page.locator('#code').fill('page Broken {');
     await page.waitForFunction(() => document.querySelector('#ideDiagnostics').classList.contains('error'));
     console.log('Studio Pro browser test passed: workspace, explorer, diagnostics and isolated live preview.');
