@@ -39,7 +39,7 @@ document.addEventListener('click',e=>{if(completion&&!completion.contains(e.targ
 byId('ideRun').addEventListener('click',renderPreview);byId('ideRefresh').addEventListener('click',renderPreview);byId('ideFormat').addEventListener('click',formatCode);byId('ideNew').addEventListener('click',()=>byId('addBtn').click());byId('ideDelete').addEventListener('click',()=>{if(Object.keys(files).length<=1){log('Projede en az bir dosya kalmalı.','err');return}if(!confirm(active+' dosyası silinsin mi?'))return;delete files[active];const next=Object.keys(files)[0];const tab=document.querySelector('.tab[data-file="'+CSS.escape(active)+'"]');if(tab)tab.remove();activate(next);refreshFiles();saveProject();validate();renderPreview()});
 const oldActivate=window.activate; // existing tab handlers remain authoritative
 byId('tabs').addEventListener('click',()=>setTimeout(()=>{refreshFiles();validate()},0));
-byId('runBtn').addEventListener('click',()=>setTimeout(renderPreview,0));
+
 window.addEventListener('beforeunload',()=>{try{files[active]=editor.value;localStorage.setItem('luma-studio-files',JSON.stringify(files))}catch(e){}});
 
 /* Command palette: discover and run common editor actions without leaving the keyboard. */
