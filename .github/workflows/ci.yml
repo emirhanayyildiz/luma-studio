@@ -32,3 +32,9 @@ jobs:
         run: npm run benchmark
       - name: Check JavaScript and editor integration
         run: npm run check
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build browser Studio container
+        run: docker build --tag luma-studio:ci .

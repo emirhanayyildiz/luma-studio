@@ -1,68 +1,91 @@
-# ✨ Luma Studio (`v0.5.0`)
+# Luma Studio
 
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-playground.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
+[![CI](https://github.com/emirhanayyildiz/luma-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/emirhanayyildiz/luma-studio/actions) [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-playground.vercel.app/)
 
-**Luma**, sıfır dış bağımlılıkla geliştirilmiş, bildirimsel sözdizimine sahip bir **Web UI programlama dili** ve bağımsız çalışma zamanı motorudur.
+**Luma Studio**, kendi sözdizimi, tokenizer, parser, AST tabanlı derleme hattı ve bağımsız JavaScript çalışma zamanı bulunan bir Web UI dili ve geliştirme ortamıdır.
 
-**Live demo:** [Luma Studio Playground](https://luma-studio-playground.vercel.app/)
+- **Canlı Playground:** https://luma-studio-playground.vercel.app/
+- **Mimari:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Sürüm ve otomasyon:** [GitHub Actions](https://github.com/emirhanayyildiz/luma-studio/actions) · [Releases](https://github.com/emirhanayyildiz/luma-studio/releases)
 
-## Key features
+## Öne çıkan yetenekler
 
-- **Zero dependencies:** Runs with plain JavaScript without requiring React, Vue, or another UI framework.
-- **Language engine:** Includes its own tokenizer, parser, and AST compiler.
-- **Language constructs:** Supports `page`, `box`, `text`, `button`, `input`, `image`, `link`, `form`, `let`/`const`, conditionals, loops, and custom functions.
-- **Reactive state:** A Proxy-based state API tracks changes and updates the UI.
-- **Safety checks:** Blocks unsafe URL schemes such as `javascript:` and `vbscript:`.
-- **Diagnostics:** Reports syntax and runtime errors with line and column information.
+- Framework bağımsız, sıfır runtime bağımlılıklı JavaScript motoru.
+- Tokenizer, parser, AST ve kaynak konumlu hata raporlaması.
+- Sayfa, bileşen, değişken, koşul, döngü ve fonksiyon yapıları.
+- Bağımsız çıktı/runtime yaklaşımı.
+- Güvenli olmayan URL şemalarına karşı kontroller.
+- Tarayıcı tabanlı Studio ve canlı Playground.
 
-## Example
+## İşleme hattı
 
-```luma
-page Counter {
-  title: "Luma Counter"
-  let count = 0
-
-  box [pad: 24, gap: 16] {
-    text "Current value: " + count
-    button "Increase" {
-      onClick {
-        count = count + 1
-      }
-    }
-  }
-}
+```mermaid
+flowchart LR
+  A[Luma source] --> B[Tokenizer]
+  B --> C[Parser]
+  C --> D[AST]
+  D --> E[Compiler]
+  E --> F[Runtime]
+  F --> G[Browser DOM]
 ```
 
-## Web playground
+## Hızlı başlangıç
 
-Try the supported Luma syntax in the browser:
-
-**[Open Luma Studio Playground](https://luma-studio-playground.vercel.app/)**
-
-The playground currently compiles and previews the supported static components. Full event-handler execution and every runtime feature are not represented as complete in the playground.
-
-## Setup and tests
-
-Node.js 18+ is required:
+Node.js 18+ gerekir.
 
 ```bash
 git clone https://github.com/emirhanayyildiz/luma-studio.git
 cd luma-studio
+npm install
 npm run check
-npm run test:unit
+npm test
 ```
 
-## Roadmap
+Studio'yu yerel olarak açmak için `index.html` dosyasını bir yerel web sunucusuyla servis edin.
 
-- [x] Tokenizer, parser, and AST source locations
-- [x] Standalone runtime and single-HTML export
-- [x] Focus and form-state preservation during rerender
-- [ ] Full DOM diff and targeted updates
+## Docker ile çalıştırma
 
-## Developer
+Docker ve Docker Compose yüklüyse:
 
-**Emirhan Ayyıldız** — Software developer focused on web technologies and language tooling.
+```bash
+docker compose up --build -d
+```
 
-## License
+Ardından http://localhost:8080 adresini açın. Bu container web Studio'nun statik tarayıcı sürümünü sunar; Electron masaüstü paketi veya Android/iOS native uygulamalarını oluşturmaz.
 
-MIT. See [LICENSE](LICENSE).
+## Kalite ve güvenlik
+
+- Her PR ve ana dal push'unda GitHub Actions; birim, tarayıcı, stres, editör entegrasyonu ve benchmark kontrollerini çalıştırır.
+- URL şeması doğrulamasını koruyun; kullanıcı kaynak kodunu güvenilmeyen girdi olarak ele alın.
+- Gizli anahtarları depoya koymayın.
+- Container Nginx üzerinde statik dosya sunar, salt okunur dosya sistemi ve temel güvenlik başlıkları kullanır.
+
+## Test komutları
+
+| Komut | Amaç |
+|---|---|
+| `npm run check` | JavaScript sözdizimi ve editör entegrasyon kontrolü |
+| `npm run test:unit` | Engine ve runtime birim testleri |
+| `npm run test:browser` | Tarayıcı, Studio ve stres testleri |
+| `npm test` | Birim ve tarayıcı testlerinin tamamı |
+| `npm run benchmark` | HTML/CSS/JS karşılaştırmalı benchmark |
+
+## Proje yapısı
+
+- `luma-runtime.js`, `luma-engine.js`: dil motoru ve runtime
+- `studio-pro.js`, `studio-pro.css`: Studio arayüzü
+- `tests/`: otomatik testler
+- `deploy/`: Nginx container yapılandırması
+
+## Yol haritası
+
+- [x] Tokenizer, parser ve AST kaynak konumları
+- [x] Bağımsız runtime ve tek HTML dışa aktarma
+- [x] Temel otomatik test ve CI hattı
+- [x] Statik web container kurulumu
+- [ ] DOM diff ve hedefli güncellemelerin genişletilmesi
+- [ ] Playground ile tam runtime özellik eşitliği
+
+## Lisans
+
+MIT — [LICENSE](LICENSE).
