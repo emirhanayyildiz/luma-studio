@@ -39,7 +39,42 @@ document.addEventListener('click',e=>{if(completion&&!completion.contains(e.targ
 byId('ideRun').addEventListener('click',renderPreview);byId('ideRefresh').addEventListener('click',renderPreview);byId('ideFormat').addEventListener('click',formatCode);byId('ideNew').addEventListener('click',()=>byId('addBtn').click());byId('ideDelete').addEventListener('click',()=>{if(Object.keys(files).length<=1){log('Projede en az bir dosya kalmalı.','err');return}if(!confirm(active+' dosyası silinsin mi?'))return;delete files[active];const next=Object.keys(files)[0];const tab=document.querySelector('.tab[data-file="'+CSS.escape(active)+'"]');if(tab)tab.remove();activate(next);refreshFiles();saveProject();validate();renderPreview()});
 const oldActivate=window.activate; // existing tab handlers remain authoritative
 byId('tabs').addEventListener('click',()=>setTimeout(()=>{refreshFiles();validate()},0));
-byId('runBtn').addEventListener('click',()=>setTimeout(renderPreview,0));
+
 window.addEventListener('beforeunload',()=>{try{files[active]=editor.value;localStorage.setItem('luma-studio-files',JSON.stringify(files))}catch(e){}});
+
+/* Command palette: discover and run common editor actions without leaving the keyboard. */
+const commandItems=[
+ {name:'Çalıştır ve önizle',hint:'Ctrl + Enter',run:()=>renderPreview()},
+ {name:'Projeyi kaydet',hint:'Ctrl + S',run:()=>saveProject()},
+ {name:'Kodu biçimlendir',hint:'',run:()=>formatCode()},
+ {name:'Yeni dosya oluştur',hint:'',run:()=>byId('addBtn').click()},
+ {name:'Seçili dosyayı sil',hint:'',run:()=>byId('ideDelete').click()},
+ {name:'Önizlemeyi göster / gizle',hint:'',run:()=>workspace.classList.toggle('preview-hidden')}
+];
+let palette=null;
+function closePalette(){if(palette){palette.remove();palette=null}}
+function openPalette(){
+ closePalette();
+ const backdrop=document.createElement('div');backdrop.className='ide-command-palette-backdrop';
+ const panel=document.createElement('section');panel.className='ide-command-palette';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Komut paleti');
+ const search=document.createElement('input');search.type='search';search.placeholder='Komut ara…';search.setAttribute('aria-label','Komut ara');
+ const list=document.createElement('div');list.className='ide-command-palette-list';panel.append(search,list);backdrop.append(panel);document.body.append(backdrop);palette=backdrop;
+ function draw(){
+  const q=search.value.trim().toLocaleLowerCase('tr');
+  const filtered=commandItems.filter(item=>item.name.toLocaleLowerCase('tr').includes(q));
+  list.replaceChildren();
+  if(!filtered.length){const empty=document.createElement('div');empty.className='ide-command-empty';empty.textContent='Eşleşen komut bulunamadı.';list.append(empty);return}
+  filtered.forEach(item=>{const button=document.createElement('button');button.type='button';const name=document.createElement('span');name.textContent=item.name;const hint=document.createElement('span');hint.textContent=item.hint;button.append(name,hint);button.addEventListener('click',()=>{closePalette();item.run()});list.append(button)});
+ }
+ search.addEventListener('input',draw);
+ backdrop.addEventListener('mousedown',event=>{if(event.target===backdrop)closePalette()});
+ search.addEventListener('keydown',event=>{if(event.key==='Escape'){closePalette();editor.focus()}if(event.key==='Enter'){const first=list.querySelector('button');if(first)first.click()}});
+ draw();search.focus();
+}
+document.addEventListener('keydown',event=>{
+ if((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.key.toLowerCase()==='p'){event.preventDefault();openPalette();return}
+ if(event.key==='Escape'&&palette){closePalette();editor.focus()}
+});
+
 refreshFiles();validate();renderPreview();
 })();

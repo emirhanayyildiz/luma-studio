@@ -36,7 +36,7 @@ function activate(name){files[active]=editor.value;active=name;editor.value=file
 try{const saved=localStorage.getItem('luma-studio-files');if(saved){const parsed=JSON.parse(saved);Object.assign(files,parsed);editor.value=files[active]||starter}}catch(e){}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-file]');if(b)activate(b.dataset.file)});
 $('addBtn').addEventListener('click',()=>{let name=prompt('Yeni dosyanın adını yaz (ör. main.luma):','untitled.luma');if(name===null)return;name=name.trim();if(!name){toast('Dosya adı boş olamaz');return}if(/[\\/:*?"<>|]/.test(name)){toast('Dosya adında \\ / : * ? \" < > | kullanılamaz');return}if(files[name]!==undefined){toast('Bu isimde bir dosya zaten var');activate(name);return}files[name]='page NewPage {\n  title: "Yeni Luma Sayfası"\n\n  text "Merhaba!" [color: #c4b5fd, size: 24px]\n}';const b=document.createElement('button');b.className='tab';b.dataset.file=name;b.textContent=name;$('tabs').insertBefore(b,$('addBtn'));activate(name);toast('Yeni dosya oluşturuldu: '+name)});
-$('saveBtn').addEventListener('click',saveToStorage);$('exportBtn').addEventListener('click',exportHtml);
+$('saveBtn').addEventListener('click',saveToStorage);$('exportBtn').addEventListener('click',exportHtml);$('runBtn').addEventListener('click',()=>{const ideRun=document.getElementById('ideRun');if(ideRun)ideRun.click();else run()});
 function formatLumaError(error,source){
   const message=String(error&&error.message||error);
   const loc=error&&error.lumaLocation;
