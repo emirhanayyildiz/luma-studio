@@ -41,6 +41,26 @@ Try the supported Luma syntax in the browser:
 
 The playground currently compiles and previews the supported static components. Full event-handler execution and every runtime feature are not represented as complete in the playground.
 
+## Luma Studio IDE
+
+The browser Studio includes a responsive three-panel development workspace:
+
+- Project explorer and multiple `.luma` file tabs.
+- Live syntax diagnostics with line/column errors.
+- Sandboxed iframe preview.
+- Basic code completion, paired brackets/quotes, indentation and formatting.
+- Keyboard-driven command palette.
+- Browser-local project persistence and standalone HTML export.
+- Responsive desktop, tablet and mobile layouts.
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl + Enter` | Run in the embedded preview |
+| `Ctrl + S` | Save project to browser storage |
+| `Ctrl + Space` | Open code completion |
+| `Ctrl + Shift + P` | Open command palette |
+| `Tab` | Insert two spaces |
+
 ## Setup and tests
 
 Node.js 18+ is required:
