@@ -46,16 +46,6 @@ function formatLumaError(error,source){
   const pos=Number.isInteger(error&&error.pos)?error.pos:Math.max(0,source.length-1);
   const before=source.slice(0,pos);return `${message} (satır ${before.split('\n').length}, sütun ${before.length-before.lastIndexOf('\n')})`;
 }
-function run(){
-  files[active]=editor.value;
-  if(!active.endsWith('.luma')){toast('Hata: Dosya uzantısı .luma olmalı');$('status').textContent='Çalıştırılamadı: dosya uzantısı .luma değil';return;}
-  let win;try{win=window.open('about:blank','_blank')}catch(e){}
-  if(!win){toast('Çıktı sayfası açılamadı. Açılır pencere iznini kontrol et.');return;}
-  try{
-    win.document.open();win.document.write('<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Luma Çıktısı</title></head><body><main id="app"></main></body></html>');win.document.close();
-    const page=LumaRuntime.mount(editor.value,win);$('status').textContent='Luma çalıştı · '+page;toast('Luma çalıştırıldı');
-  }catch(e){win.close();const detail=formatLumaError(e,editor.value);$('status').textContent='Hata: '+detail;toast('Luma hatası: '+detail);}
-}
 async function exportHtml(){
   files[active]=editor.value;
   try{
