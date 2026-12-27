@@ -21,18 +21,21 @@ test('runtime allows safe Math functions', () => {
   const ast=runtime.compile('page A { text (Math.max(3, 7)) }');
   assert.equal(runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),7);
 });
-test('runtime supports safe string helpers and blocks constructor access before evaluating arguments', () => {
+test('runtime validates method and function calls before evaluating arguments', () => {
   const ast=runtime.compile('page A { text ("hello".toUpperCase()) }');
   assert.equal(runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),'HELLO');
   let argumentRuns=0;
-  for (const method of ['constructor','prototype','__proto__','caller','callee','arguments']) {
+  const probe=()=>{argumentRuns++;return 1};
+  for (const method of ['constructor','prototype','__proto__','caller','callee','arguments','unknownMethod']) {
     const blocked=runtime.compile('page A { text ("hello".'+method+'(probe())) }');
     assert.throws(
-      ()=>runtime.evaluate(blocked.pages[0].body[0].labelExpr,{}, {probe:()=>{argumentRuns++;return 1}}),
-      /özellik erişime kapalı/
+      ()=>runtime.evaluate(blocked.pages[0].body[0].labelExpr,{}, {probe}),
+      method==='unknownMethod'?/izin verilen Math, dizi ve metin fonksiyonları/:/özellik erişime kapalı/
     );
   }
-  assert.equal(argumentRuns,0,'Blocked method arguments must never execute');
+  const unknown=runtime.compile('page A { text (missingFunction(probe())) }');
+  assert.throws(()=>runtime.evaluate(unknown.pages[0].body[0].labelExpr,{}, {probe}),/Bilinmeyen fonksiyon/);
+  assert.equal(argumentRuns,0,'Rejected call arguments must never execute');
 });
 
 
