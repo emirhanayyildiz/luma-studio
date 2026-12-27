@@ -39,24 +39,32 @@ async function renderPreview(){
  try{
   const ext=fileType(),source=editor.value;
   if(ext==='luma'){
-   const response=await fetch('./luma-runtime.js',{cache:'no-cache'});if(!response.ok)throw new Error('Runtime yüklenemedi: HTTP '+response.status);
-   const runtime=await response.text(),safeRuntime=runtime.replace(/<\\/script/gi,'<\\\\/script');
+   const response=await fetch('./luma-runtime.js',{cache:'no-cache'});
+   if(!response.ok)throw new Error('Runtime yüklenemedi: HTTP '+response.status);
+   const runtime=await response.text();
+   const safeRuntime=runtime.replace(/<\/script/gi,'<\\/script');
    const encoded=JSON.stringify(source).replace(/</g,'\\u003c');
-   frame.srcdoc='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:18px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{max-width:760px;margin:auto}</style></head><body><main id="app"></main><script>'+safeRuntime+';LumaRuntime.mount('+encoded+',window);window.parent.postMessage({type:"luma-preview-ready",text:document.body.innerText},"*");<\\/script></body></html>';
+   frame.srcdoc='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:18px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{max-width:760px;margin:auto}</style></head><body><main id="app"></main><script>'+safeRuntime+';LumaRuntime.mount('+encoded+',window);window.parent.postMessage({type:"luma-preview-ready",text:document.body.innerText},"*");<\/script></body></html>';
   }else{
    const all=window.LumaStudioAPI.getFiles();
    let html='';
    if(ext==='html'){
     html=source;
-    html=html.replace(/<link\\b[^>]*href=["']([^"']+)["'][^>]*>/gi,(tag,href)=>{const name=href.split('/').pop().split(/[?#]/)[0];return /\\.css$/i.test(name)&&all[name]!==undefined?'<style>'+all[name]+'</style>':tag});
-    html=html.replace(/<script\\b([^>]*?)src=["']([^"']+)["']([^>]*)><\\/script>/gi,(tag,before,src,after)=>{const name=src.split('/').pop().split(/[?#]/)[0];return /\\.m?js$/i.test(name)&&all[name]!==undefined?'<script>'+all[name].replace(/<\\/script/gi,'<\\\\/script')+'<\\/script>':tag});
+    html=html.replace(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi,(tag,href)=>{
+      const name=href.split('/').pop().split(/[?#]/)[0];
+      return /\.css$/i.test(name)&&all[name]!==undefined?'<style>'+all[name]+'</style>':tag;
+    });
+    html=html.replace(/<script\b([^>]*?)src=["']([^"']+)["']([^>]*)><\/script>/gi,(tag,before,src,after)=>{
+      const name=src.split('/').pop().split(/[?#]/)[0];
+      return /\.js$/i.test(name)&&all[name]!==undefined?'<script>'+all[name].replace(/<\/script/gi,'<\\/script')+'<\/script>':tag;
+    });
     if(!/<meta[^>]+name=["']viewport/i.test(html))html=html.replace(/<head([^>]*)>/i,'<head$1><meta name="viewport" content="width=device-width,initial-scale=1">');
    }else if(ext==='css'){
     html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px system-ui;padding:24px;background:#f5f5f7;color:#20202a}'+source+'</style></head><body><main class="demo-card"><h1>CSS Önizleme</h1><p>Stil dosyan burada uygulanıyor.</p><button>Örnek buton</button></main></body></html>';
-   }else if(ext==='js'||ext==='mjs'){
-    html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><main id="app"><h1>JavaScript Önizleme</h1><p id="result">Kod çalıştırılıyor…</p></main><script>'+source.replace(/<\\/script/gi,'<\\\\/script')+'<\\/script></body></html>';
+   }else if(ext==='js'){
+    html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><main id="app"><h1>JavaScript Önizleme</h1><p id="result">Kod çalıştırılıyor…</p></main><script>'+source.replace(/<\/script/gi,'<\\/script')+'<\/script></body></html>';
    }else{
-    html='<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out"></pre><script>document.getElementById("out").textContent='+JSON.stringify(source)+'<\\/script></body></html>';
+    html='<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out"></pre><script>document.getElementById("out").textContent='+JSON.stringify(source)+'<\/script></body></html>';
    }
    frame.srcdoc=html;
   }
