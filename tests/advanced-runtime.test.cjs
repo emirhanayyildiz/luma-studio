@@ -34,9 +34,9 @@ const path=require('node:path');
   await page.evaluate(source=>LumaRuntime.mount(source,window),collectionSource);
   assert.equal(await page.locator('#mapped').textContent(),'2,4,6');
 
-  const moduleFiles={'math.luma':'page Math { export fn double(value) { return value * 2 } }'};
-  const moduleEntry='import { double } from "math.luma"; page Main { text double(21) [id: "module-result"] }';
-  await page.evaluate(({entry,files})=>LumaRuntime.mountProject(entry,files,window),{entry:moduleEntry,files:moduleFiles});
+  const moduleFiles={'src/math.luma':'page Math { export fn double(value) { return value * 2 } }'};
+  const moduleEntry='import { double } from "./math.luma"; page Main { text double(21) [id: "module-result"] }';
+  await page.evaluate(({entry,files})=>LumaRuntime.mountProject(entry,files,window,'src/main.luma'),{entry:moduleEntry,files:moduleFiles});
   assert.equal(await page.locator('#module-result').textContent(),'42');
 
   await page.route('https://example.test/data.json',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({message:'loaded'})}));
