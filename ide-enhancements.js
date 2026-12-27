@@ -212,7 +212,7 @@
     const next = prompt('Yeni dosya adı (.luma, .html, .css, .js, .json):', active);
     if (next === null) return;
     const name = next.trim();
-    if (!/^[\w .-]+\.(?:luma|html|css|js|mjs|json)$/i.test(name)) { alert('Dosya uzantısı .luma, .html, .css, .js veya .json olmalı.'); return; }
+    if (!/^[\w .-]+\.(?:luma|html|css|js|json)$/i.test(name)) { alert('Dosya uzantısı .luma, .html, .css, .js veya .json olmalı.'); return; }
     if (name !== active && files[name] !== undefined) { alert('Bu dosya zaten var.'); return; }
     files[name] = editor.value;
     if (name !== active) delete files[active];
