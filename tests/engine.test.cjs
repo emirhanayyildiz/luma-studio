@@ -24,3 +24,15 @@ test('engine compatibility entry point uses the exact runtime parser', () => {
   const source = 'page App { let state = {items: [1, 2]}; state.items[0] = 9; text state.items[0] }';
   assert.deepEqual(engine.compile(source), compile(source));
 });
+
+test('parser captures nested CSS blocks as raw stylesheet nodes', () => {
+  const source = 'page Site { style { :root { --accent: #8b5cf6; } @media (max-width: 700px) { .hero { display: grid; } } } main { h1 "Hello" } }';
+  const body = compile(source).pages[0].body;
+  assert.equal(body[0].type, 'style');
+  assert.match(body[0].css, /--accent/);
+  assert.match(body[0].css, /@media/);
+  assert.equal(body[1].tag, 'main');
+});
+test('lexer reports an unclosed CSS style block', () => {
+  assert.throws(() => compile('page A { style { .card { color: red; } }'), /Kapatılmamış style bloğu/);
+});
