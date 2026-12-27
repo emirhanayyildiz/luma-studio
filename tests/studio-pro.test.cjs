@@ -61,12 +61,12 @@ activate('index.html'); window.LumaStudioAPI.refreshFiles(); window.LumaStudioAP
     assert.match(webPreview, /#hello \{ color: red; \}/);
     assert.match(webPreview, /JS connected/);
     await page.evaluate(() => {
-      window.eval(`active = 'style.css'; activate(active); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
+      window.eval(`activate('style.css'); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
     });
     await page.waitForFunction(() => document.querySelector('#ideDiagnostics')?.textContent.includes('CSS'));
     assert.match(await page.locator('#ideFrame').getAttribute('srcdoc'), /CSS Önizleme/);
     await page.evaluate(() => {
-      window.eval(`active = 'app.js'; activate(active); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
+      window.eval(`activate('app.js'); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
     });
     await page.waitForFunction(() => document.querySelector('#ideDiagnostics')?.textContent.includes('JS'));
     assert.match(await page.locator('#ideFrame').getAttribute('srcdoc'), /JavaScript Önizleme/);
