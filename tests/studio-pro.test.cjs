@@ -49,7 +49,7 @@ const { chromium } = require('playwright');
       window.eval(`files['index.html'] = '<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body><main id="hello">Hello web</main><script src="app.js"></script></body></html>';
 files['style.css'] = '#hello { color: red; }';
 files['app.js'] = 'document.getElementById("hello").textContent = "JS connected";';
-active = 'index.html'; activate(active); window.LumaStudioAPI.refreshFiles(); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
+activate('index.html'); window.LumaStudioAPI.refreshFiles(); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
     });
     const htmlState=await page.evaluate(()=>({active:window.LumaStudioAPI.getActive(),diagnostics:document.querySelector('#ideDiagnostics').textContent,className:document.querySelector('#ideDiagnostics').className,editor:document.querySelector('#code').value.slice(0,120),file:window.LumaStudioAPI.getFiles()['index.html']?.slice(0,120)}));
     assert.equal(htmlState.active,'index.html');
