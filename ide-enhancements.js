@@ -191,7 +191,7 @@
       const entries = Object.entries(data.files);
       if (!entries.length || entries.length > 100) throw new Error('Dosya sayısı geçersiz (1–100).');
       for (const [name, value] of entries) {
-        if (!/^[\w .-]+\.luma$/i.test(name) || typeof value !== 'string' || value.length > 500000) throw new Error('Dosya adı veya içeriği geçersiz: ' + name);
+        if (!/^[\w .-]+\.(?:luma|html|css|js|mjs|json)$/i.test(name) || typeof value !== 'string' || value.length > 500000) throw new Error('Dosya adı veya içeriği geçersiz: ' + name);
       }
       files = Object.fromEntries(entries);
       active = files[data.active] !== undefined ? data.active : entries[0][0];
@@ -212,7 +212,7 @@
     const next = prompt('Yeni dosya adı (.luma):', active);
     if (next === null) return;
     const name = next.trim();
-    if (!/^[\w .-]+\.luma$/i.test(name)) { alert('Dosya adı .luma ile bitmeli ve özel karakter içermemeli.'); return; }
+    if (!/^[\w .-]+\.(?:luma|html|css|js|mjs|json)$/i.test(name)) { alert('Dosya adı .luma ile bitmeli ve özel karakter içermemeli.'); return; }
     if (name !== active && files[name] !== undefined) { alert('Bu dosya zaten var.'); return; }
     files[name] = editor.value;
     if (name !== active) delete files[active];
@@ -221,7 +221,7 @@
     const b = document.createElement('button'); b.className = 'tab active'; b.dataset.file = name; b.textContent = name;
     $('tabs').insertBefore(b, $('addBtn'));
     active = name; $('fileLabel').textContent = name;
-    window.LumaStudioAPI.window.LumaStudioAPI.refreshFiles(); persist();
+    window.LumaStudioAPI.refreshFiles(); persist();
   });
 
   const commands = [
