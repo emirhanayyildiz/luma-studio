@@ -133,6 +133,20 @@ test('runtime rejects await outside async functions at evaluation time', () => {
   const expr=runtime.compile('page A { text (await fetchJson("/x")) }').pages[0].body[0].labelExpr;
   assert.throws(()=>runtime.evaluate(expr,{},{}),/await yalnızca async fn/);
 });
+test('module loader reports missing files and circular dependencies', () => {
+  assert.throws(
+    ()=>runtime.mountProject('import { absent } from "missing.luma"; page Main {}',{},{}),
+    /LUMA modülü bulunamadı/
+  );
+  const files={
+    'a.luma':'import { b } from "b.luma"; page A { export fn a() { return 1 } }',
+    'b.luma':'import { a } from "a.luma"; page B { export fn b() { return 2 } }'
+  };
+  assert.throws(
+    ()=>runtime.mountProject('import { a } from "a.luma"; page Main {}',files,{}),
+    /Döngüsel modül bağımlılığı/
+  );
+});
 test('runtime exposes debugger controller', () => {
   const debug=runtime.createDebugger();let paused=null;
   debug.onBreakpoint(frame=>paused=frame);
