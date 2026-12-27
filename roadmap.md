@@ -52,6 +52,6 @@
 - [x] Add semantic browser comparison against native JavaScript rendering and event updates
 - [x] Add project import/rename support for web source files
 - [ ] Full language server, advanced semantic completion and cross-file diagnostics
-- [ ] Step-through debugger, breakpoints and source maps
-- [ ] Full JavaScript module/async-await semantics in LUMA
+- [x] Source-line breakpoints, execution trace and variable snapshots\n- [ ] Pausable step-through debugger and source maps
+- [x] Named LUMA module imports and exported declarations (project-file resolver)\n- [x] Async functions and await for promise-returning built-ins\n- [ ] Full JavaScript module interoperability and advanced async iterators
 - [ ] Native mobile-device regression matrix and accessibility audit
