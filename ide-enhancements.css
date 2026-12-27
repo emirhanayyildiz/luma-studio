@@ -1,0 +1,28 @@
+/* Luma Studio editor enhancements */
+.ide-center .editor-wrap{position:relative;isolation:isolate;overflow:hidden}
+#ideSyntax{position:absolute;z-index:0;top:0;bottom:0;left:42px;width:calc(100% - 42px);margin:0;padding:16px;overflow:auto;pointer-events:none;white-space:pre;tab-size:2;color:#dcd8ee;background:transparent;font:13px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;scrollbar-width:none}
+.ide-center .editor-wrap textarea#code{position:relative;z-index:1;background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:#c4b5fd;white-space:pre;overflow:auto;tab-size:2;line-height:1.75}
+.ide-center .editor-wrap textarea#code::selection{background:#8b5cf655}
+.tok-keyword{color:#c4a7ff;font-weight:700}.tok-string{color:#a8dfb5}.tok-number{color:#e8bd83}.tok-color{color:#f0a7cb}.tok-comment{color:#72798e;font-style:italic}.tok-builtin{color:#80c8e8}
+.ide-statusbar{height:26px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 13px;background:#171927;border-top:1px solid #292d3d;color:#9297ad;font:10px ui-monospace,monospace}
+.ide-search-panel{padding:8px 12px;background:#191c29;border-bottom:1px solid #34384a}
+.ide-search-panel[hidden],.ide-palette-backdrop[hidden]{display:none}
+.ide-search-row{display:flex;gap:6px;flex-wrap:wrap}
+.ide-search-row input{min-width:110px;flex:1;background:#0d1019;border:1px solid #363b50;border-radius:6px;padding:8px;color:#f2efff}
+.ide-search-row button{background:#29243a;color:#e9ddff;border:1px solid #494064;border-radius:6px;padding:7px 10px;font-size:11px}
+#ideSearchResult{padding-top:5px;color:#aeb2c4;font-size:10px}
+.ide-palette-backdrop{position:fixed;z-index:1000;inset:0;background:#05060bcc;display:flex;justify-content:center;align-items:flex-start;padding:12vh 14px}
+.ide-palette{width:min(560px,100%);max-height:70vh;overflow:auto;background:#171927;border:1px solid #45405e;border-radius:13px;box-shadow:0 24px 80px #000b;padding:10px}
+.ide-palette>input{width:100%;background:#0d1019;border:1px solid #494064;border-radius:8px;color:#fff;padding:12px;font:14px system-ui;outline:none}
+#ideCommandList{display:grid;gap:3px;padding:8px 0}
+#ideCommandList button{text-align:left;border:0;background:transparent;color:#ddd8ed;padding:10px;border-radius:7px}
+#ideCommandList button.selected,#ideCommandList button:hover{background:#302a43;color:#fff}
+.ide-palette small{color:#858ba2;padding:5px 8px;display:block}
+.ide-toolbar button{white-space:nowrap}
+@media(max-width:650px){
+ #ideSyntax{left:31px;width:calc(100% - 31px);padding:12px 10px;font-size:12px}
+ .ide-center .editor-wrap textarea#code{font-size:12px;padding:12px 10px}
+ .ide-statusbar{font-size:9px;padding:0 8px}
+ .ide-search-row input{min-width:100%;flex-basis:100%}
+ .ide-toolbar{flex-wrap:wrap}
+}
