@@ -62,12 +62,12 @@ test('lexer treats adjacent minus as subtraction', () => {
 test('lexer rejects malformed decimal literals', () => {
   assert.throws(() => runtime.lex('page A { let n = 1.2.3 }'), /Geçersiz sayı/);
 });
-console.log(`Luma runtime tests passed (${checks} tests).`);
-
 test('runtime supports safe array mutation helpers', () => {
   const ast = runtime.compile('page A { text (items.push(3)) }');
   const items = [1, 2];
   assert.equal(runtime.evaluate(ast.pages[0].body[0].labelExpr, {items}, {}), 3);
   assert.deepEqual(items, [1, 2, 3]);
 });
+
+
 console.log(`Luma runtime tests passed (${checks} tests).`);
