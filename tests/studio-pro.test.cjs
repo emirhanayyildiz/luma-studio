@@ -54,6 +54,7 @@ activate('index.html'); window.LumaStudioAPI.refreshFiles(); window.LumaStudioAP
     const htmlState=await page.evaluate(()=>({active:window.LumaStudioAPI.getActive(),diagnostics:document.querySelector('#ideDiagnostics').textContent,className:document.querySelector('#ideDiagnostics').className,editor:document.querySelector('#code').value.slice(0,120),file:window.LumaStudioAPI.getFiles()['index.html']?.slice(0,120)}));
     assert.equal(htmlState.active,'index.html');
     assert.equal(htmlState.className,'ide-diagnostics ok',JSON.stringify(htmlState));
+    await page.evaluate(()=>window.LumaStudioAPI.renderPreview());
     await page.waitForFunction(() => document.querySelector('#ideFrame')?.getAttribute('srcdoc')?.includes('Hello web'));
     const webPreview = await page.locator('#ideFrame').getAttribute('srcdoc');
     assert.match(webPreview, /Hello web/);
