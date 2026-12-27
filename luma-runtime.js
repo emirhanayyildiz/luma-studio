@@ -9,6 +9,24 @@ function lex(source){
     if(source.startsWith('//',i)){while(i<source.length&&source[i]!=='\n')i++;continue}
     if(source.startsWith('/*',i)){const end=source.indexOf('*/',i+2);if(end<0)throw sourceError(source,i,'Kapatılmamış yorum');i=end+2;continue}
     const pos=i;
+    if(source.startsWith('style',i)&&!/[\\w$]/.test(source[i+5]||'')&&/\\s/.test(source[i+5]||'')){
+      let open=i+5;while(open<source.length&&/\\s/.test(source[open]))open++;
+      if(source[open]==='{'){
+        let depth=1,j=open+1,quote='',escaped=false,comment=false,lineComment=false;
+        for(;j<source.length&&depth>0;j++){
+          const ch=source[j],next=source[j+1];
+          if(lineComment){if(ch==='\\n')lineComment=false;continue}
+          if(comment){if(ch==='*'&&next==='/'){comment=false;j++}continue}
+          if(quote){if(escaped){escaped=false;continue}if(ch==='\\\\'){escaped=true;continue}if(ch===quote)quote='';continue}
+          if(ch==='/'&&next==='*'){comment=true;j++;continue}
+          if(ch==='/'&&next==='/'){lineComment=true;j++;continue}
+          if(ch==='"'||ch==="'"){quote=ch;continue}
+          if(ch==='{')depth++;else if(ch==='}')depth--;
+        }
+        if(depth!==0)throw sourceError(source,pos,'Kapatılmamış style bloğu');
+        push('css',source.slice(open+1,j-1),pos);i=j;continue;
+      }
+    }
     if(c==='"'||c==="'"){const q=c;i++;let s='';while(i<source.length&&source[i]!==q){if(source[i]==='\\'){i++;if(i>=source.length)break;const e=source[i++];s+=e==='n'?'\n':e==='t'?'\t':e==='r'?'\r':e}else{s+=source[i++]}}if(source[i]!==q)throw sourceError(source,pos,'Kapatılmamış metin');i++;push('string',s,pos);continue}
     if(c==='#'){i++;let s='';while(i<source.length&&/[\w-]/.test(source[i]))s+=source[i++];if(!s)throw sourceError(source,pos,'Geçersiz # ifadesi');push('hash','#'+s,pos);continue}
     const op=['===','!==','==','!=','<=','>=','&&','||','=>'].find(x=>source.startsWith(x,i));if(op){push('op',op,pos);i+=op.length;continue}
@@ -29,9 +47,10 @@ class Parser{
  statements(end){const a=[];while(!this.peek(end)&&this.t[this.i].type!=='eof'){if(this.peek(';')){this.next();continue}a.push(this.statement())}return a}
  statement(){const token=this.t[this.i]||{pos:this.source.length};const node=this._statement();if(node&&typeof node==='object'&&!node.loc){const before=this.source.slice(0,token.pos);node.loc={offset:token.pos,line:before.split('\n').length,column:token.pos-(before.lastIndexOf('\n')+1)+1};}return node}
  _statement(){
+  if(this.t[this.i].type==='css'){const css=this.next();return {type:'style',css:css.value}}
   if(this.peek('export')){this.next();const exported=this._statement();if(!['fn','declare'].includes(exported.type))throw this.err('Yalnızca fn, let veya const dışa aktarılabilir');exported.exported=true;return exported}
   if(this.peek('title')){this.next();this.need(':');return {type:'title',value:this.expr()}}
-  if(['box','text','button','input','image','link','form'].some(x=>this.peek(x)))return this.component();
+  if(['box','text','button','input','image','link','form','header','nav','main','section','article','aside','footer','h1','h2','h3','h4','h5','h6','span','strong','em','small','ul','ol','li','label','textarea','select','option','hr','br','table','thead','tbody','tr','th','td','details','summary','figure','figcaption'].some(x=>this.peek(x)))return this.component();
   if(this.peek('let')||this.peek('const')){const kind=this.next().value,name=this.id();this.need('=');const value=this.expr();if(this.peek(';'))this.next();return {type:'declare',kind,name,value}}
   if(this.peek('if')){this.next();const test=this.expr();this.need('{');const yes=this.statements('}');this.need('}');let no=[];if(this.peek('else')){this.next();if(this.peek('if'))no=[this.statement()];else{this.need('{');no=this.statements('}');this.need('}')}}return {type:'if',test,yes,no}}
   if(this.peek('repeat')){this.next();const count=this.expr();this.need('{');const body=this.statements('}');this.need('}');return {type:'repeat',count,body}}
@@ -116,8 +135,8 @@ function createDomApi(doc,root){
  }});
  return api;
 }
-const unitStyle={bg:'background',pad:'padding',radius:'borderRadius',size:'fontSize',weight:'fontWeight',width:'width',height:'height',color:'color',gap:'gap',margin:'margin',align:'alignItems',justify:'justifyContent',border:'border',display:'display',shadow:'boxShadow',opacity:'opacity',family:'fontFamily'};
-function toCssValue(key,value){if(value===null||value===undefined)return '';let v=String(value);if(key==='width'&&v==='full')return '100%';if(key==='weight'&&v==='bold')return '700';if(key==='align'){return ({center:'center',start:'flex-start',end:'flex-end',stretch:'stretch'})[v]||v}if(key==='justify')return ({center:'center',start:'flex-start',end:'flex-end',between:'space-between',around:'space-around'})[v]||v;if(['size','pad','radius','gap','margin','width','height'].includes(key)&&typeof value==='number')return value+'px';return v}
+const unitStyle={bg:'background',background:'background',pad:'padding',padding:'padding',radius:'borderRadius',borderRadius:'borderRadius',size:'fontSize',fontSize:'fontSize',weight:'fontWeight',fontWeight:'fontWeight',width:'width',height:'height',minWidth:'minWidth',maxWidth:'maxWidth',minHeight:'minHeight',maxHeight:'maxHeight',color:'color',gap:'gap',rowGap:'rowGap',columnGap:'columnGap',margin:'margin',marginTop:'marginTop',marginRight:'marginRight',marginBottom:'marginBottom',marginLeft:'marginLeft',paddingTop:'paddingTop',paddingRight:'paddingRight',paddingBottom:'paddingBottom',paddingLeft:'paddingLeft',align:'alignItems',alignItems:'alignItems',justify:'justifyContent',justifyContent:'justifyContent',border:'border',borderColor:'borderColor',borderWidth:'borderWidth',borderStyle:'borderStyle',display:'display',shadow:'boxShadow',boxShadow:'boxShadow',opacity:'opacity',family:'fontFamily',fontFamily:'fontFamily',textAlign:'textAlign',lineHeight:'lineHeight',letterSpacing:'letterSpacing',position:'position',top:'top',right:'right',bottom:'bottom',left:'left',overflow:'overflow',overflowX:'overflowX',overflowY:'overflowY',flex:'flex',flexDirection:'flexDirection',flexWrap:'flexWrap',gridTemplateColumns:'gridTemplateColumns',gridTemplateRows:'gridTemplateRows',placeItems:'placeItems',placeContent:'placeContent',transform:'transform',transition:'transition',cursor:'cursor',zIndex:'zIndex',objectFit:'objectFit',whiteSpace:'whiteSpace',userSelect:'userSelect'};
+function toCssValue(key,value){if(value===null||value===undefined)return '';let v=String(value);if(key==='width'&&v==='full')return '100%';if(key==='weight'&&v==='bold')return '700';if(key==='align'){return ({center:'center',start:'flex-start',end:'flex-end',stretch:'stretch'})[v]||v}if(key==='justify')return ({center:'center',start:'flex-start',end:'flex-end',between:'space-between',around:'space-around'})[v]||v;if(['size','pad','radius','gap','rowGap','columnGap','margin','marginTop','marginRight','marginBottom','marginLeft','paddingTop','paddingRight','paddingBottom','paddingLeft','width','height','minWidth','maxWidth','minHeight','maxHeight','borderWidth','top','right','bottom','left','letterSpacing'].includes(key)&&typeof value==='number')return value+'px';return v}
 function evaluate(node,env,functions){
  if(node.type==='await')throw new Error('await yalnızca async fn içinde kullanılabilir');
  if(node.type==='literal')return node.value;
@@ -188,7 +207,8 @@ async function evaluateAsync(node,env,functions){
 }
 async function runStatementsAsync(statements,env,functions,ctx,depth=1){
  for(const s of statements){ctx.currentNode=s;if(ctx.debugger)ctx.debugger.hit(s,env,functions);try{
-  if(s.type==='declare'){const value=await evaluateAsync(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!env.__lumaConstBindings)Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}}
+  if(s.type==='style'){const id='luma-style-'+String(ctx.pageName||'page').replace(/[^a-z0-9_-]/gi,'-')+'-'+(s.loc?s.loc.offset:'global');let sheet=ctx.doc.getElementById(id);if(!sheet){sheet=ctx.doc.createElement('style');sheet.id=id;ctx.doc.head.appendChild(sheet)}if(sheet.textContent!==s.css)sheet.textContent=s.css}
+  else if(s.type==='declare'){const value=await evaluateAsync(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!env.__lumaConstBindings)Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}}
   else if(s.type==='assign'){const target=s.target||{type:'variable',name:s.name};const value=await evaluateAsync(s.value,env,functions);if(target.type==='variable'){let scope=env;while(scope&&!Object.prototype.hasOwnProperty.call(scope,target.name))scope=Object.getPrototypeOf(scope);if(!scope||scope===Object.prototype)throw new Error('Tanımsız değişkene atama: '+target.name);if(scope.__lumaConstBindings&&scope.__lumaConstBindings.has(target.name))throw new Error('const değişkenine yeniden değer atanamaz: '+target.name);scope[target.name]=value}else{const object=evaluate(target.object,env,functions),key=target.type==='member'?target.property:evaluate(target.index,env,functions);if(!object||typeof object!=='object'||['__proto__','prototype','constructor'].includes(String(key)))throw new Error('Güvenli olmayan özellik ataması');object[key]=value}if(ctx.refresh)ctx.refresh()}
   else if(s.type==='if')await runStatementsAsync(await evaluateAsync(s.test,env,functions)?s.yes:s.no,env,functions,ctx,depth);
   else if(s.type==='repeat'){const n=Number(await evaluateAsync(s.count,env,functions));if(!Number.isInteger(n)||n<0||n>1000)throw new Error('repeat sayısı 0 ile 1000 arasında tam sayı olmalı');for(let i=0;i<n;i++){const child=Object.create(env);child.index=i;await runStatementsAsync(s.body,child,functions,ctx,depth)}}
@@ -205,7 +225,7 @@ function createDebugger(){
  return {setBreakpoints(lines){breakpoints.clear();for(const line of lines||[])if(Number.isInteger(Number(line))&&Number(line)>0)breakpoints.add(Number(line));},addBreakpoint(line){breakpoints.add(Number(line));},removeBreakpoint(line){breakpoints.delete(Number(line));},onBreakpoint(fn){onBreakpoint=typeof fn==='function'?fn:()=>{};},onStep(fn){onStep=typeof fn==='function'?fn:()=>{};},getTrace(){return trace.slice();},clear(){trace.length=0;},hit(node,env){const frame=snapshot(node,env);trace.push(frame);if(trace.length>500)trace.shift();onStep(frame);if(frame.line&&breakpoints.has(frame.line))onBreakpoint(frame)}};
 }
 function targetNavigate(destination){if(typeof window!=='undefined')window.location.href=destination}
-function runStatements(statements,env,functions,renderContext){for(const s of statements){renderContext.currentNode=s;if(renderContext.debugger)renderContext.debugger.hit(s,env,functions);try{switch(s.type){case 'title':renderContext.doc.title=String(evaluate(s.value,env,functions))+' · Luma';break;case 'declare':{if(!Object.prototype.hasOwnProperty.call(env,'__lumaDeclarationSites'))Object.defineProperty(env,'__lumaDeclarationSites',{value:new Map(),enumerable:false});const site=s.loc?s.loc.offset:null;if(env.__lumaDeclarationSites.has(s.name)){if(env.__lumaDeclarationSites.get(s.name)!==site)throw new Error('Bu kapsamda değişken zaten tanımlı: '+s.name);break;}env.__lumaDeclarationSites.set(s.name,site);const value=evaluate(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!Object.prototype.hasOwnProperty.call(env,'__lumaConstBindings'))Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}break;}case 'assign':{
+function runStatements(statements,env,functions,renderContext){for(const s of statements){renderContext.currentNode=s;if(renderContext.debugger)renderContext.debugger.hit(s,env,functions);try{switch(s.type){case 'style':{const id='luma-style-'+String(renderContext.pageName||'page').replace(/[^a-z0-9_-]/gi,'-')+'-'+(s.loc?s.loc.offset:'global');let sheet=renderContext.doc.getElementById(id);if(!sheet){sheet=renderContext.doc.createElement('style');sheet.id=id;renderContext.doc.head.appendChild(sheet)}if(sheet.textContent!==s.css)sheet.textContent=s.css;break;}case 'title':renderContext.doc.title=String(evaluate(s.value,env,functions))+' · Luma';break;case 'declare':{if(!Object.prototype.hasOwnProperty.call(env,'__lumaDeclarationSites'))Object.defineProperty(env,'__lumaDeclarationSites',{value:new Map(),enumerable:false});const site=s.loc?s.loc.offset:null;if(env.__lumaDeclarationSites.has(s.name)){if(env.__lumaDeclarationSites.get(s.name)!==site)throw new Error('Bu kapsamda değişken zaten tanımlı: '+s.name);break;}env.__lumaDeclarationSites.set(s.name,site);const value=evaluate(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!Object.prototype.hasOwnProperty.call(env,'__lumaConstBindings'))Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}break;}case 'assign':{
  if(renderContext.rendering&&!renderContext.inEvent&&!renderContext.functionDepth){if(renderContext.executedAssignments.has(s))break;renderContext.executedAssignments.add(s)}
  const target=s.target||{type:'variable',name:s.name};const value=evaluate(s.value,env,functions);
  if(target.type==='variable'){let scope=env;while(scope&&!Object.prototype.hasOwnProperty.call(scope,target.name))scope=Object.getPrototypeOf(scope);if(!scope||scope===Object.prototype)throw new Error('Tanımsız değişkene atama: '+target.name);if(scope.__lumaConstBindings&&scope.__lumaConstBindings.has(target.name))throw new Error('const değişkenine yeniden değer atanamaz: '+target.name);scope[target.name]=value}
@@ -215,7 +235,7 @@ function runStatements(statements,env,functions,renderContext){for(const s of st
 function safeUrl(value,kind){const raw=String(value??'').trim();if(!raw)return '';if(/^[\u0000-\u0020]*(javascript|vbscript):/i.test(raw))throw new Error('Güvenli olmayan URL engellendi');if(kind==='link'&&/^(data|blob):/i.test(raw))throw new Error('Link için data/blob URL engellendi');if(kind==='image'&&/^data:/i.test(raw)&&!/^data:image\/(png|gif|jpeg|webp);base64,/i.test(raw))throw new Error('Güvenli olmayan görsel URL engellendi');return raw}
 function renderComponent(node,env,functions,ctx){
  const doc=ctx.doc;
- const tags={box:'div',text:'p',button:'button',input:'input',image:'img',link:'a',form:'form'};
+ const tags={box:'div',text:'p',button:'button',input:'input',image:'img',link:'a',form:'form',header:'header',nav:'nav',main:'main',section:'section',article:'article',aside:'aside',footer:'footer',h1:'h1',h2:'h2',h3:'h3',h4:'h4',h5:'h5',h6:'h6',span:'span',strong:'strong',em:'em',small:'small',ul:'ul',ol:'ol',li:'li',label:'label',textarea:'textarea',select:'select',option:'option',hr:'hr',br:'br',table:'table',thead:'thead',tbody:'tbody',tr:'tr',th:'th',td:'td',details:'details',summary:'summary',figure:'figure',figcaption:'figcaption'};
  const tag=tags[node.tag];
  const key=(ctx.iterationPath||'')+':'+(node.loc?node.loc.offset:String(node));
  let el=ctx.previousNodes.get(key);
@@ -296,7 +316,7 @@ function executeLuma(source,targetWindow){
  const page=ast.pages[0];
  const env=Object.create(null),functions=Object.create(null);env.dom=createDomApi(doc,root);
  const ctx={
-  doc,parent:root,root,debugger:createDebugger(),error:e=>{
+  doc,parent:root,root,pageName:page.name,debugger:createDebugger(),error:e=>{
    console.error(e);
    const loc=e&&e.lumaLocation;
    const message=(e&&e.message||String(e))+(loc?'\\nSatır '+loc.line+', sütun '+loc.column:'');
@@ -338,6 +358,6 @@ function mountProject(entrySource,files,targetWindow,entryPath='main.luma'){
  const entry=visit(entrySource,String(entryPath||'main.luma'));const page=entry.pages[0];if(!page)throw new Error('Giriş LUMA dosyasında page bulunamadı');return executeLuma({type:'program',pages:[{...page,body:[...exported,...page.body]}]},targetWindow);
 }
 function createState(initial={},onChange=()=>{}){if(!initial||typeof initial!=='object'||Array.isArray(initial))throw new TypeError('state başlangıcı bir nesne olmalı');const proxy=new Proxy({...initial},{set(target,key,value){const old=target[key];if(Object.is(old,value))return true;target[key]=value;onChange({key, value, old, state:proxy});return true},deleteProperty(target,key){if(!(key in target))return true;const old=target[key];delete target[key];onChange({key, value:undefined, old, state:proxy});return true}});return proxy;}
-const LumaRuntime={lex, Parser, compile, evaluate, mount:executeLuma, mountProject, createState, createDebugger, version:"1.1.0"};
+const LumaRuntime={lex, Parser, compile, evaluate, mount:executeLuma, mountProject, createState, createDebugger, version:"1.2.0"};
 if(typeof window!=="undefined")window.LumaRuntime=LumaRuntime;
 if(typeof module!=="undefined"&&module.exports)module.exports=LumaRuntime;
