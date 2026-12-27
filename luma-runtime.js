@@ -51,7 +51,8 @@ class Parser{
   else if(t.type==='number'){const n=Number.parseFloat(t.value);left={type:'literal',value:/[a-z%]/i.test(t.value)?t.value:(Number.isFinite(n)?n:t.value)}}
   else if(t.type==='hash')left={type:'literal',value:t.value};
   else if(t.value==='true'||t.value==='false'||t.value==='null')left={type:'literal',value:t.value==='true'?true:t.value==='false'?false:null};
-  else if(t.value==='!'||t.value==='-')left={type:'unary',op:t.value,arg:this.expr(7)};\n  else if(t.value==='await')left={type:'await',arg:this.expr(7)};
+  else if(t.value==='!'||t.value==='-')left={type:'unary',op:t.value,arg:this.expr(7)};
+  else if(t.value==='await')left={type:'await',arg:this.expr(7)};
   else if(t.value==='('){left=this.expr();this.need(')')}
   else if(t.value==='['){const items=[];while(!this.peek(']')){items.push(this.expr());if(!this.peek(','))break;this.next()}this.need(']');left={type:'array',items}}
   else if(t.value==='{'){const entries=[];while(!this.peek('}')){const key=this.next();if(!['id','string','number'].includes(key.type))throw this.err('Nesne anahtarı bekleniyordu');if(['__proto__','prototype','constructor'].includes(String(key.value)))throw this.err('Güvenli olmayan nesne anahtarı');this.need(':');entries.push({key:String(key.value),value:this.expr()});if(!this.peek(','))break;this.next()}this.need('}');left={type:'object',entries}}
