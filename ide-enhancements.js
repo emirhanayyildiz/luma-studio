@@ -26,8 +26,8 @@
     };
     add('ideFind', '⌕ Bul', 'Dosyada bul ve değiştir');
     add('ideRename', 'Adlandır', 'Aktif dosyayı yeniden adlandır');
-    add('ideProjectExport', 'Proje ⇩', 'Tüm LUMA dosyalarını JSON olarak dışa aktar');
-    add('ideProjectImport', 'Proje ⇧', 'LUMA proje yedeğini içe aktar');
+    add('ideProjectExport', 'Proje ⇩', 'Tüm proje dosyalarını JSON olarak dışa aktar');
+    add('ideProjectImport', 'Proje ⇧', 'proje yedeğini içe aktar');
   }
 
   const projectInput = document.createElement('input');
@@ -191,7 +191,7 @@
       const entries = Object.entries(data.files);
       if (!entries.length || entries.length > 100) throw new Error('Dosya sayısı geçersiz (1–100).');
       for (const [name, value] of entries) {
-        if (!/^[\w .-]+\.(?:luma|html|css|js|mjs|json)$/i.test(name) || typeof value !== 'string' || value.length > 500000) throw new Error('Dosya adı veya içeriği geçersiz: ' + name);
+        if (!/^[\w .-]+\.(?:luma|html|css|js|json)$/i.test(name) || typeof value !== 'string' || value.length > 500000) throw new Error('Dosya adı veya içeriği geçersiz: ' + name);
       }
       files = Object.fromEntries(entries);
       active = files[data.active] !== undefined ? data.active : entries[0][0];
@@ -209,10 +209,10 @@
   });
 
   $('ideRename').addEventListener('click', () => {
-    const next = prompt('Yeni dosya adı (.luma):', active);
+    const next = prompt('Yeni dosya adı (.luma, .html, .css, .js, .json):', active);
     if (next === null) return;
     const name = next.trim();
-    if (!/^[\w .-]+\.(?:luma|html|css|js|mjs|json)$/i.test(name)) { alert('Dosya adı .luma ile bitmeli ve özel karakter içermemeli.'); return; }
+    if (!/^[\w .-]+\.(?:luma|html|css|js|mjs|json)$/i.test(name)) { alert('Dosya uzantısı .luma, .html, .css, .js veya .json olmalı.'); return; }
     if (name !== active && files[name] !== undefined) { alert('Bu dosya zaten var.'); return; }
     files[name] = editor.value;
     if (name !== active) delete files[active];
@@ -228,7 +228,7 @@
     ['Çalıştır / Önizlemeyi yenile', () => $('ideRun').click()],
     ['Projeyi kaydet', persist],
     ['Biçimlendir', () => $('ideFormat').click()],
-    ['Yeni LUMA dosyası', () => $('ideNew').click()],
+    ['Yeni proje dosyası', () => $('ideNew').click()],
     ['Dosyada bul ve değiştir', openSearch],
     ['HTML olarak dışa aktar', () => $('exportBtn').click()],
     ['Tüm projeyi yedekle', () => $('ideProjectExport').click()],
