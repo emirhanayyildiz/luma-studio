@@ -57,6 +57,7 @@ class Parser{
   else throw this.err('İfade bekleniyordu');
   while(true){
    const op=this.t[this.i].value;
+   if(op==='['&&min===0&&this.t[this.i+1]&&(this.t[this.i+1].type==='id'||this.t[this.i+1].type==='string'||this.t[this.i+1].type==='number')&&this.t[this.i+2]?.value===':')break;
    const prec={'||':1,'&&':2,'==':3,'===':3,'!=':3,'!==':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6,'.':8,'[':9,'(':10}[op]||0;
    if(prec<=min)break;
    this.next();
