@@ -52,5 +52,5 @@ test('parser permits try/finally without catch', () => {
 
 test('component bodies accept semicolon separators', () => {
   const children = compile('page A { section { h1 "Title"; p "Body"; } }').pages[0].body[0].children;
-  assert.deepEqual(children.map(node => node.tag), ['h1', 'text']);
+  assert.deepEqual(children.map(node => node.tag), ['h1', 'p']);
 });
