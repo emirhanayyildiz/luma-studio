@@ -53,18 +53,24 @@
   const builtins = new Set(['notify','navigate','log','fetchJson','Math','len','str','num','true','false','null']);
   function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
   function highlight(source) {
-    const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[\w-]+|\b(?:page|title|box|text|button|input|image|link|form|let|const|if|else|repeat|for|in|fn|return|onClick|onInput|onSubmit)\b|\b(?:notify|navigate|log|fetchJson|Math|len|str|num|true|false|null)\b|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw)?\b)/g;
+    const ext = typeof active === 'string' ? active.split('.').pop().toLowerCase() : 'luma';
+    let pattern;
+    if (ext === 'html') pattern = /<!--[\s\S]*?-->|<\/?[A-Za-z][^>]*>|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
+    else if (ext === 'css') pattern = /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[0-9a-fA-F]{3,8}\b|\b[\w-]+(?=\s*:)|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw)?\b/g;
+    else if (ext === 'js' || ext === 'mjs') pattern = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\x60(?:\\.|[^\x60\\])*\x60|\b(?:function|class|new|return|import|export|from|async|await|const|let|var|if|else|for|while|try|catch|throw|switch|case|break|continue|this|typeof|true|false|null|undefined)\b|\b(?:console|document|window|Math|Array|Object|Promise|fetch)\b|\b\d+(?:\.\d+)?\b/g;
+    else pattern = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[\w-]+|\b(?:page|title|box|text|button|input|image|link|form|let|const|if|else|repeat|for|in|fn|return|onClick|onInput|onSubmit)\b|\b(?:notify|navigate|log|fetchJson|Math|len|str|num|true|false|null)\b|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw)?\b/g;
     let out = '', last = 0, match;
-    while ((match = re.exec(source))) {
+    while ((match = pattern.exec(source))) {
       out += escapeHtml(source.slice(last, match.index));
       const token = match[0];
-      const cls = token.startsWith('//') || token.startsWith('/*') ? 'comment' :
-        token[0] === '"' || token[0] === "'" ? 'string' :
+      const cls = token.startsWith('//') || token.startsWith('/*') || token.startsWith('<!--') ? 'comment' :
+        token[0] === '"' || token[0] === "'" || token.charCodeAt(0) === 96 ? 'string' :
         token[0] === '#' ? 'color' :
         /^\d/.test(token) ? 'number' :
+        ext === 'html' || ext === 'css' ? 'keyword' :
         keywords.has(token) ? 'keyword' : 'builtin';
       out += '<span class="tok-' + cls + '">' + escapeHtml(token) + '</span>';
-      last = re.lastIndex;
+      last = pattern.lastIndex;
     }
     out += escapeHtml(source.slice(last));
     return out + (source.endsWith('\n') ? ' ' : '');
@@ -195,7 +201,7 @@
         const b = document.createElement('button'); b.className = 'tab'; b.dataset.file = name; b.textContent = name;
         $('tabs').insertBefore(b, $('addBtn'));
       }
-      activate(active); refreshFiles(); validate(); updateHighlight(); persist();
+      activate(active); window.LumaStudioAPI.refreshFiles(); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview(); updateHighlight(); persist();
       $('ideConsole').textContent = 'Proje içe aktarıldı: ' + entries.length + ' dosya.';
     } catch (error) {
       $('ideConsole').textContent = 'Proje içe aktarılamadı: ' + error.message;
@@ -215,7 +221,7 @@
     const b = document.createElement('button'); b.className = 'tab active'; b.dataset.file = name; b.textContent = name;
     $('tabs').insertBefore(b, $('addBtn'));
     active = name; $('fileLabel').textContent = name;
-    refreshFiles(); persist();
+    window.LumaStudioAPI.refreshFiles(); persist();
   });
 
   const commands = [
