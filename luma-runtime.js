@@ -279,7 +279,16 @@ function renderComponent(node,env,functions,ctx){
   else if(k==='type'&&node.tag==='input')el.type=String(val);
   else if(k==='disabled')el.disabled=Boolean(val);
   else if(k==='required')el.required=Boolean(val);
+  else if(k==='checked'&&'checked' in el)el.checked=Boolean(val);
+  else if(k==='selected'&&'selected' in el)el.selected=Boolean(val);
+  else if(k==='multiple'&&'multiple' in el)el.multiple=Boolean(val);
+  else if(k==='hidden')el.hidden=Boolean(val);
   else if(k==='class')el.className=String(val);
+  else if(['role','title','name','for','target','rel','tabindex','autocomplete','method','action','enctype','download','placeholder','alt','colspan','rowspan','ariaLabel','ariaDescribedby','ariaHidden','dataState','dataValue'].includes(k)){
+   const attr=({for:'for',tabindex:'tabindex',ariaLabel:'aria-label',ariaDescribedby:'aria-describedby',ariaHidden:'aria-hidden',dataState:'data-state',dataValue:'data-value'})[k]||k;
+   if(['action','href','src'].includes(attr))safeUrl(val,'link');
+   if(val===false||val===null||val===undefined)el.removeAttribute(attr);else el.setAttribute(attr,String(val));
+  }
  }
  el.__lumaProps=currentProps;
  el.__lumaEventState={node,env,functions,ctx};
