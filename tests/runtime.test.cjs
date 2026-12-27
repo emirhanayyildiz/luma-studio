@@ -21,13 +21,19 @@ test('runtime allows safe Math functions', () => {
   const ast=runtime.compile('page A { text (Math.max(3, 7)) }');
   assert.equal(runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),7);
 });
-test('runtime supports safe string helpers and blocks constructor access', () => {
+test('runtime supports safe string helpers and blocks constructor access before evaluating arguments', () => {
   const ast=runtime.compile('page A { text ("hello".toUpperCase()) }');
   assert.equal(runtime.evaluate(ast.pages[0].body[0].labelExpr,{},{}),'HELLO');
-  const blocked=runtime.compile('page A { text ("hello".constructor()) }');
-  assert.throws(()=>runtime.evaluate(blocked.pages[0].body[0].labelExpr,{},{}),/özellik erişime kapalı/);
+  let argumentRuns=0;
+  for (const method of ['constructor','prototype','__proto__','caller','callee','arguments']) {
+    const blocked=runtime.compile('page A { text ("hello".'+method+'(probe())) }');
+    assert.throws(
+      ()=>runtime.evaluate(blocked.pages[0].body[0].labelExpr,{}, {probe:()=>{argumentRuns++;return 1}}),
+      /özellik erişime kapalı/
+    );
+  }
+  assert.equal(argumentRuns,0,'Blocked method arguments must never execute');
 });
-
 
 
 test('runtime parses array and object literals', () => {
