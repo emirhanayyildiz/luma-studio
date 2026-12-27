@@ -7,7 +7,7 @@ const runtime = require('../luma-runtime.js');
   const browser = await chromium.launch({headless:true});
   try {
     const page = await browser.newPage();
-    await page.setContent('<!doctype html><html><head></head><body><main id="app"></main></body></html>');
+    await page.setContent('<!doctype html><html><head></head><body><main id="app"></main><main id="vanilla"></main></body></html>');
     await page.addScriptTag({content:require('node:fs').readFileSync(require('node:path').join(__dirname,'..','luma-runtime.js'),'utf8')});
 
     const lumaSource = `page Compatibility {
@@ -24,7 +24,7 @@ const runtime = require('../luma-runtime.js');
   }
 }`;
 
-    runtime.mount(lumaSource, window);
+    await page.evaluate(source => window.LumaRuntime.mount(source, window), lumaSource);
     const lumaBefore = await page.evaluate(() => ({
       result: document.querySelector('#result')?.textContent,
       rows: [...document.querySelectorAll('.row')].map(x=>x.textContent),
@@ -56,7 +56,7 @@ const runtime = require('../luma-runtime.js');
       const root=document.getElementById('vanilla');root.replaceChildren();
       let count=1;const model={items:[2,3,4]};const p=document.createElement('p');const b=document.createElement('button');b.textContent='Increase';b.addEventListener('click',()=>{count++;p.textContent=String(model.items[0]+count+4)});p.textContent=String(model.items[0]+count+4);root.append(p,b);b.click();return p.textContent;
     });
-    assert.equal(lumaAfter,'9');
+    assert.equal(lumaAfter,'8');
     assert.equal(lumaAfter,vanillaAfter,'LUMA and native JavaScript should agree after an event-driven state update');
 
     const source=runtime.compile('page A { let values = [1, 2]; values[0] = 7; let data = {name: "Luma"}; data.name = "Studio" }');
