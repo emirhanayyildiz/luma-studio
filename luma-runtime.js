@@ -177,7 +177,8 @@ function evaluate(node,env,functions){
  throw new Error('Desteklenmeyen ifade');
 }
 async function evaluateAsync(node,env,functions){
- if(node.type==='await')return await evaluateAsync(node.arg,env,functions);\n if(node.type==='unary'){const value=await evaluateAsync(node.arg,env,functions);return node.op==='!'?!value:-Number(value)}
+ if(node.type==='await')return await evaluateAsync(node.arg,env,functions);
+ if(node.type==='unary'){const value=await evaluateAsync(node.arg,env,functions);return node.op==='!'?!value:-Number(value)}
  if(node.type==='binary'){const left=await evaluateAsync(node.left,env,functions);if(node.op==='&&')return left&&await evaluateAsync(node.right,env,functions);if(node.op==='||')return left||await evaluateAsync(node.right,env,functions);const right=await evaluateAsync(node.right,env,functions);return evaluate({type:'binary',op:node.op,left:{type:'literal',value:left},right:{type:'literal',value:right}},env,functions)}
  if(node.type==='array'){const values=[];for(const item of node.items)values.push(await evaluateAsync(item,env,functions));return values}
  if(node.type==='object'){const value=Object.create(null);for(const entry of node.entries)value[entry.key]=await evaluateAsync(entry.value,env,functions);return value}
