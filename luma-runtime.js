@@ -100,16 +100,30 @@ function evaluate(node,env,functions){
  }
  if(node.type==='binary'){const a=evaluate(node.left,env,functions);if(node.op==='&&')return a&&evaluate(node.right,env,functions);if(node.op==='||')return a||evaluate(node.right,env,functions);const b=evaluate(node.right,env,functions);switch(node.op){case '+':return typeof a==='string'||typeof b==='string'?String(a)+String(b):Number(a)+Number(b);case '-':return Number(a)-Number(b);case '*':return Number(a)*Number(b);case '/':return Number(a)/Number(b);case '%':return Number(a)%Number(b);case '==':case '===':return a===b;case '!=':case '!==':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b}}
  if(node.type==='call'){
-  const args=node.args.map(x=>evaluate(x,env,functions));
-  if(node.callee.type==='variable'){const name=node.callee.name;if(name==='notify')return alert(String(args[0]??''));if(name==='navigate'){const destination=String(args[0]??'/');if(/^\s*javascript:/i.test(destination))throw new Error('Güvenli olmayan gezinme engellendi');targetNavigate(destination);return}if(name==='log'){console.log(...args);return}if(name==='len')return args[0]?.length??0;if(name==='str')return String(args[0]);if(name==='num')return Number(args[0]);if(name==='fetchJson')return fetch(String(args[0])).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});if(functions[name])return functions[name](args);throw new Error('Bilinmeyen fonksiyon: '+name)}
   if(node.callee.type==='member'){
-   const object=evaluate(node.callee.object,env,functions),method=node.callee.property;
+   const method=node.callee.property;
+   if(['__proto__','prototype','constructor','caller','callee','arguments'].includes(String(method)))throw new Error('Güvenlik nedeniyle bu özellik erişime kapalı: '+method);
+   const object=evaluate(node.callee.object,env,functions);
+   const args=node.args.map(x=>evaluate(x,env,functions));
    if(object===Math&&['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign'].includes(method))return Math[method](...args);
-   if(Array.isArray(object)){if(method==='includes')return object.includes(...args);if(method==='indexOf')return object.indexOf(...args);if(method==='join')return object.join(...args);if(method==='slice')return object.slice(...args);if(method==='push'){object.push(...args);return object.length}if(method==='pop')return object.pop()}
+   if(Array.isArray(object)){if(method==='includes')return object.includes(...args);if(method==='indexOf')return object.indexOf(...args);if(method==='join')return object.join(...args);if(method==='slice')return object.slice(...args);if(method==='push'){object.push(...args);return object.length}if(method==='pop'&&args.length===0)return object.pop()}
    if(typeof object==='string'){if(method==='includes')return object.includes(...args);if(method==='startsWith')return object.startsWith(...args);if(method==='endsWith')return object.endsWith(...args);if(method==='toUpperCase'&&args.length===0)return object.toUpperCase();if(method==='toLowerCase'&&args.length===0)return object.toLowerCase();if(method==='trim'&&args.length===0)return object.trim();if(method==='slice')return object.slice(...args)}
    throw new Error('Yalnızca izin verilen Math, dizi ve metin fonksiyonları çağrılabilir');
   }
-  const fn=evaluate(node.callee,env,functions);if(typeof fn!=='function')throw new Error('Bu ifade çağrılabilir değil');return fn(...args);
+  if(node.callee.type==='variable'){
+   const name=node.callee.name;
+   const args=node.args.map(x=>evaluate(x,env,functions));
+   if(name==='notify')return alert(String(args[0]??''));
+   if(name==='navigate'){const destination=String(args[0]??'/');if(/^\s*javascript:/i.test(destination))throw new Error('Güvenli olmayan gezinme engellendi');targetNavigate(destination);return}
+   if(name==='log'){console.log(...args);return}
+   if(name==='len')return args[0]?.length??0;
+   if(name==='str')return String(args[0]);
+   if(name==='num')return Number(args[0]);
+   if(name==='fetchJson')return fetch(String(args[0])).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+   if(functions[name])return functions[name](args);
+   throw new Error('Bilinmeyen fonksiyon: '+name);
+  }
+  throw new Error('Bu ifade çağrılabilir değil');
  }
  throw new Error('Desteklenmeyen ifade');
 }
