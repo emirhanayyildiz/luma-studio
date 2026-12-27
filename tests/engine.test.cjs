@@ -34,5 +34,5 @@ test('parser captures nested CSS blocks as raw stylesheet nodes', () => {
   assert.equal(body[1].tag, 'main');
 });
 test('lexer reports an unclosed CSS style block', () => {
-  assert.throws(() => compile('page A { style { .card { color: red; } }'), /Kapatılmamış style bloğu/);
+  assert.throws(() => compile('page A { style { .card { color: red; }'), /Kapatılmamış style bloğu/);
 });
