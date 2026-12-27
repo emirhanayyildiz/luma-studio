@@ -25,7 +25,7 @@ function validate(){
   const ext=fileType(),source=editor.value;
   if(ext==='luma')LumaRuntime.compile(source);
   else if(ext==='json')JSON.parse(source);
-  else if(ext==='js'||ext==='mjs')new Function(source);
+  else if(ext==='js')new Function(source);
   else if(ext==='css'){if(typeof CSSStyleSheet!=='undefined'){const sheet=new CSSStyleSheet();sheet.replaceSync(source)}}
   else if(ext==='html'){if(!/<html|<body|<head|<main|<div|<section|<h[1-6]|<!doctype/i.test(source))throw new Error('HTML içinde tanınan bir belge veya eleman bulunamadı')}
   else throw new Error('Desteklenmeyen dosya türü: .'+ext);
