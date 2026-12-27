@@ -265,11 +265,10 @@ function renderComponent(node,env,functions,ctx){
  for(const oldKey of previousProps){
   if(currentProps.has(oldKey))continue;
   if(unitStyle[oldKey])el.style[unitStyle[oldKey]]='';
-  else if(oldKey==='disabled'||oldKey==='required')el[oldKey]=false;
+  else if(['disabled','required','checked','selected','multiple','hidden','controls','loop','muted','autoplay'].includes(oldKey)&&oldKey in el)el[oldKey]=false;
   else if(oldKey==='value')el.value='';
   else if(oldKey==='placeholder')el.placeholder='';
-  else if(['checked','selected','multiple','hidden'].includes(oldKey)&&oldKey in el)el[oldKey]=false;
-  else if(['role','title','name','for','target','rel','tabindex','autocomplete','method','action','enctype','download','placeholder','alt','colspan','rowspan','src','href'].includes(oldKey)||/^(aria|data)[A-Z]/.test(oldKey)){const attr=oldKey.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());el.removeAttribute(attr)}
+  else if(['role','title','name','for','target','rel','tabindex','tabIndex','autocomplete','method','action','enctype','download','placeholder','alt','colspan','colSpan','rowspan','rowSpan','poster','src','href','type','accept','pattern','min','max','step','rows','cols','wrap','open','scope','headers','cite','datetime','dateTime'].includes(oldKey)||/^(aria|data)[A-Z]/.test(oldKey)){const attr=({tabIndex:'tabindex',colSpan:'colspan',rowSpan:'rowspan',dateTime:'datetime'})[oldKey]||oldKey.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());el.removeAttribute(attr)}
   else if(oldKey==='class')el.className='';
   else if(oldKey==='id'||oldKey==='src'||oldKey==='href'||oldKey==='type')el.removeAttribute(oldKey);
  }
@@ -278,21 +277,18 @@ function renderComponent(node,env,functions,ctx){
   try{val=evaluate(v,env,functions)}catch(err){if(v.type==='variable')val=v.name;else throw err}
   if(k==='src'){const url=safeUrl(val,'image');if(el.getAttribute('src')!==url)el.setAttribute('src',url)}
   else if(k==='href'){const url=safeUrl(val,'link');if(el.getAttribute('href')!==url)el.setAttribute('href',url)}
-  else if(k==='value'&&node.tag==='input'){const value=String(val);if(el.value!==value)el.value=value}
-  else if(k==='placeholder'&&node.tag==='input')el.placeholder=String(val)
+  else if(k==='value'&&'value' in el){const value=String(val);if(el.value!==value)el.value=value}
+  else if(k==='placeholder'&&'placeholder' in el)el.placeholder=String(val)
   else if(unitStyle[k]){const css=toCssValue(k,val);if(el.style[unitStyle[k]]!==css)el.style[unitStyle[k]]=css}
   else if(k==='id')el.id=String(val);
-  else if(k==='type'&&node.tag==='input')el.type=String(val);
-  else if(k==='disabled')el.disabled=Boolean(val);
-  else if(k==='required')el.required=Boolean(val);
-  else if(k==='checked'&&'checked' in el)el.checked=Boolean(val);
-  else if(k==='selected'&&'selected' in el)el.selected=Boolean(val);
-  else if(k==='multiple'&&'multiple' in el)el.multiple=Boolean(val);
-  else if(k==='hidden')el.hidden=Boolean(val);
+  else if(k==='type'&&'type' in el)el.type=String(val);
+  else if(['disabled','required','checked','selected','multiple','hidden','controls','loop','muted'].includes(k)&&k in el)el[k]=Boolean(val);
+  else if(k==='autoPlay'&&'autoplay' in el)el.autoplay=Boolean(val);
   else if(k==='class')el.className=String(val);
-  else if(['role','title','name','for','target','rel','tabindex','autocomplete','method','action','enctype','download','placeholder','alt','colspan','rowspan'].includes(k)||/^(aria|data)[A-Z]/.test(k)){
-   const attr=k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());
-   if(['action','href','src'].includes(attr))safeUrl(val,'link');
+  else if(['role','title','name','for','target','rel','tabindex','tabIndex','autocomplete','method','action','enctype','download','placeholder','alt','colspan','colSpan','rowspan','rowSpan','poster','accept','pattern','min','max','step','rows','cols','wrap','open','scope','headers','cite','datetime','dateTime'].includes(k)||/^(aria|data)[A-Z]/.test(k)){
+   const attr=({tabIndex:'tabindex',colSpan:'colspan',rowSpan:'rowspan',dateTime:'datetime'})[k]||k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());
+   if(['action','href'].includes(attr))safeUrl(val,'link');
+   if(['src','poster'].includes(attr))safeUrl(val,'image');
    if(val===false||val===null||val===undefined)el.removeAttribute(attr);else el.setAttribute(attr,String(val));
   }
  }
