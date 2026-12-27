@@ -50,6 +50,10 @@ The browser IDE now includes a project explorer, multi-file tabs, syntax-colored
 | Breakpoint debugger | Not included | Commonly included |
 | Extensions and Git UI | Not included | Commonly included |
 
+## Performance benchmark
+
+The current automated Chromium benchmark is documented in [BENCHMARK-REPORT.md](BENCHMARK-REPORT.md). In the 0.7.0 run, LUMA's median mount was 0.60 ms versus 0.20 ms for vanilla HTML/CSS/JS; median update time was 0.415 ms versus 0.070 ms. The correctness checks passed, but the runtime still needs optimization before claiming performance parity.
+
 ## Web playground
 
 Try the supported Luma syntax in the browser:
