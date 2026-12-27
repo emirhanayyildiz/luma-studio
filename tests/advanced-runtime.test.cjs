@@ -1,0 +1,50 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const fs=require('node:fs');
+const path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage();
+  await page.setContent('<!doctype html><html><head></head><body><main id="app"></main></body></html>');
+  await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'..','luma-runtime.js'),'utf8')});
+  const domSource=`page DomApp {
+    let clicks = 0
+    fn update(e) { clicks = clicks + 1; dom.query("#count").text(str(clicks)) }
+    text "0" [id: "count"]
+    button "Increase" [id: "increase"]
+    dom.query("#increase").on("click", "update")
+    let badge = dom.create("span")
+    badge.text("DOM API ready")
+    badge.addClass("ready")
+    dom.query("#app").append(badge)
+  }`;
+  await page.evaluate(source=>LumaRuntime.mount(source,window),domSource);
+  assert.equal(await page.locator('.ready').textContent(),'DOM API ready');
+  await page.locator('#increase').click();
+  await page.locator('#increase').click();
+  assert.equal(await page.locator('#count').textContent(),'2');
+
+  const moduleFiles={'math.luma':'page Math { export fn double(value) { return value * 2 } }'};
+  const moduleEntry='import { double } from "math.luma"; page Main { text double(21) [id: "module-result"] }';
+  await page.evaluate(({entry,files})=>LumaRuntime.mountProject(entry,files,window),{entry:moduleEntry,files:moduleFiles});
+  assert.equal(await page.locator('#module-result').textContent(),'42');
+
+  await page.route('https://example.test/data.json',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({message:'loaded'})}));
+  const asyncSource=`page AsyncApp {
+    let status = "waiting"
+    text status [id: "async-status"]
+    async fn loadData() {
+      let response = await fetchJson("https://example.test/data.json")
+      status = response.message
+    }
+    button "Load" [id: "load"] { onClick { loadData() } }
+  }`;
+  await page.evaluate(source=>LumaRuntime.mount(source,window),asyncSource);
+  await page.locator('#load').click();
+  await page.waitForFunction(()=>document.querySelector('#async-status')?.textContent==='loaded');
+  assert.equal(await page.locator('#async-status').textContent(),'loaded');
+  console.log('Advanced runtime browser tests passed: DOM API/events, named modules and async/await.');
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});
