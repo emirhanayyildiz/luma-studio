@@ -62,7 +62,7 @@ async function renderPreview(){
    }else if(ext==='css'){
     html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px system-ui;padding:24px;background:#f5f5f7;color:#20202a}'+source+'</style></head><body><main class="demo-card"><h1>CSS Önizleme</h1><p>Stil dosyan burada uygulanıyor.</p><button>Örnek buton</button></main></body></html>';
    }else if(ext==='js'){
-    html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><main id="app"><h1>JavaScript Önizleme</h1><p id="result">Kod çalıştırılıyor…</p></main><script>'+source.replace(/<\/script/gi,'<\\/script')+'<\/script></body></html>';
+    html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><main id="app"><h1>JavaScript Önizleme</h1><p id="result">Kod çalıştırılıyor…</p><div id="hello">Preview target</div></main><script>'+source.replace(/<\/script/gi,'<\\/script')+'<\/script></body></html>';
    }else{
     html='<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out"></pre><script>document.getElementById("out").textContent='+JSON.stringify(source)+'<\/script></body></html>';
    }
