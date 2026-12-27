@@ -13,7 +13,7 @@ function lex(source){
     if(c==='#'){i++;let s='';while(i<source.length&&/[\w-]/.test(source[i]))s+=source[i++];if(!s)throw sourceError(source,pos,'Geçersiz # ifadesi');push('hash','#'+s,pos);continue}
     const op=['===','!==','==','!=','<=','>=','&&','||','=>'].find(x=>source.startsWith(x,i));if(op){push('op',op,pos);i+=op.length;continue}
     if(/[0-9]/.test(c)){let s='';while(i<source.length&&/[0-9.]/.test(source[i]))s+=source[i++];while(i<source.length&&/[a-zA-Z%]/.test(source[i]))s+=source[i++];if(!/^\\d+(?:\\.\\d+)?(?:[a-zA-Z%]+)?$/.test(s))throw sourceError(source,pos,'Geçersiz sayı: '+s);push('number',s,pos);continue}
-    if(/[A-Za-z_$]/.test(c)){let s='';while(i<source.length&&/[\w$-]/.test(source[i]))s+=source[i++];push('id',s,pos);continue}
+    if(/[A-Za-z_$]/.test(c)){let s='';while(i<source.length&&/[\w$]/.test(source[i]))s+=source[i++];push('id',s,pos);continue}
     if('{}[](),:.;+-*/%!=<>'.includes(c)){push('op',c,pos);i++;continue}
     throw sourceError(source,i,'Beklenmeyen karakter: '+c);
   }
