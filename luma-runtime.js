@@ -12,7 +12,7 @@ function lex(source){
     if(c==='"'||c==="'"){const q=c;i++;let s='';while(i<source.length&&source[i]!==q){if(source[i]==='\\'){i++;if(i>=source.length)break;const e=source[i++];s+=e==='n'?'\n':e==='t'?'\t':e==='r'?'\r':e}else{s+=source[i++]}}if(source[i]!==q)throw sourceError(source,pos,'Kapatılmamış metin');i++;push('string',s,pos);continue}
     if(c==='#'){i++;let s='';while(i<source.length&&/[\w-]/.test(source[i]))s+=source[i++];if(!s)throw sourceError(source,pos,'Geçersiz # ifadesi');push('hash','#'+s,pos);continue}
     const op=['===','!==','==','!=','<=','>=','&&','||','=>'].find(x=>source.startsWith(x,i));if(op){push('op',op,pos);i+=op.length;continue}
-    if(/[0-9]/.test(c)){let s='';while(i<source.length&&/[0-9.]/.test(source[i]))s+=source[i++];while(i<source.length&&/[a-zA-Z%]/.test(source[i]))s+=source[i++];if(!/^\\d+(?:\\.\\d+)?(?:[a-zA-Z%]+)?$/.test(s))throw sourceError(source,pos,'Geçersiz sayı: '+s);push('number',s,pos);continue}
+    if(/[0-9]/.test(c)){let s='';while(i<source.length&&/[0-9.]/.test(source[i]))s+=source[i++];while(i<source.length&&/[a-zA-Z%]/.test(source[i]))s+=source[i++];if(!/^\d+(?:\.\d+)?(?:[a-zA-Z%]+)?$/.test(s))throw sourceError(source,pos,'Geçersiz sayı: '+s);push('number',s,pos);continue}
     if(/[A-Za-z_$]/.test(c)){let s='';while(i<source.length&&/[\w$]/.test(source[i]))s+=source[i++];push('id',s,pos);continue}
     if('{}[](),:.;+-*/%!=<>'.includes(c)){push('op',c,pos);i++;continue}
     throw sourceError(source,i,'Beklenmeyen karakter: '+c);
@@ -94,14 +94,14 @@ function evaluate(node,env,functions){
   if(o==null)throw new Error('Özelliğe erişilemiyor: '+key);
   if(o===Math){if(!['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign','PI','E'].includes(key))throw new Error('Math özelliğine erişim izni yok: '+key);return o[key]}
   if((Array.isArray(o)||typeof o==='string')&&key==='length')return o.length;
-  if((Array.isArray(o)||typeof o==='string')&&/^\\d+$/.test(String(key)))return o[Number(key)];
+  if((Array.isArray(o)||typeof o==='string')&&/^\d+$/.test(String(key)))return o[Number(key)];
   if(typeof o==='object'&&(Object.getPrototypeOf(o)===Object.prototype||Object.getPrototypeOf(o)===null)&&Object.prototype.hasOwnProperty.call(o,key))return o[key];
   throw new Error('Bu nesnenin özelliklerine erişim desteklenmiyor: '+key);
  }
  if(node.type==='binary'){const a=evaluate(node.left,env,functions);if(node.op==='&&')return a&&evaluate(node.right,env,functions);if(node.op==='||')return a||evaluate(node.right,env,functions);const b=evaluate(node.right,env,functions);switch(node.op){case '+':return typeof a==='string'||typeof b==='string'?String(a)+String(b):Number(a)+Number(b);case '-':return Number(a)-Number(b);case '*':return Number(a)*Number(b);case '/':return Number(a)/Number(b);case '%':return Number(a)%Number(b);case '==':case '===':return a===b;case '!=':case '!==':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b}}
  if(node.type==='call'){
   const args=node.args.map(x=>evaluate(x,env,functions));
-  if(node.callee.type==='variable'){const name=node.callee.name;if(name==='notify')return alert(String(args[0]??''));if(name==='navigate'){const destination=String(args[0]??'/');if(/^\\s*javascript:/i.test(destination))throw new Error('Güvenli olmayan gezinme engellendi');targetNavigate(destination);return}if(name==='log'){console.log(...args);return}if(name==='len')return args[0]?.length??0;if(name==='str')return String(args[0]);if(name==='num')return Number(args[0]);if(name==='fetchJson')return fetch(String(args[0])).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});if(functions[name])return functions[name](args);throw new Error('Bilinmeyen fonksiyon: '+name)}
+  if(node.callee.type==='variable'){const name=node.callee.name;if(name==='notify')return alert(String(args[0]??''));if(name==='navigate'){const destination=String(args[0]??'/');if(/^\s*javascript:/i.test(destination))throw new Error('Güvenli olmayan gezinme engellendi');targetNavigate(destination);return}if(name==='log'){console.log(...args);return}if(name==='len')return args[0]?.length??0;if(name==='str')return String(args[0]);if(name==='num')return Number(args[0]);if(name==='fetchJson')return fetch(String(args[0])).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});if(functions[name])return functions[name](args);throw new Error('Bilinmeyen fonksiyon: '+name)}
   if(node.callee.type==='member'){
    const object=evaluate(node.callee.object,env,functions),method=node.callee.property;
    if(object===Math&&['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign'].includes(method))return Math[method](...args);
