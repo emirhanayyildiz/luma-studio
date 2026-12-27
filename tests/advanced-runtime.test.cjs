@@ -25,6 +25,7 @@ const path=require('node:path');
   await page.locator('#increase').click();
   await page.locator('#increase').click();
   assert.equal(await page.locator('#count').textContent(),'2');
+  assert.equal(await page.locator('.ready').textContent(),'DOM API ready','manually appended DOM nodes must survive LUMA rerenders');
 
   const inputSource=`page InputEvents {
     text "waiting" [id: "input-result"]
@@ -49,7 +50,7 @@ const path=require('node:path');
   await page.evaluate(({entry,files})=>LumaRuntime.mountProject(entry,files,window,'src/main.luma'),{entry:moduleEntry,files:moduleFiles});
   assert.equal(await page.locator('#module-result').textContent(),'42');
 
-  await page.route('https://example.test/data.json',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({message:'loaded'})}));
+  await page.route('https://example.test/data.json',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({message:'loaded'})}));
   const asyncSource=`page AsyncApp {
     let status = "waiting"
     text status [id: "async-status"]
