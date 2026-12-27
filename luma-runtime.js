@@ -93,7 +93,7 @@ function makeDomBridge(node,root,doc){
   if(method==='style'){if(args.length!==2)throw new Error('style(property, value) kullanımı gerekli');const key=String(args[0]).replace(/[A-Z]/g,m=>'-'+m.toLowerCase());if(!/^[a-z-]+$/.test(key))throw new Error('Geçersiz CSS özelliği');node.style.setProperty(key,String(args[1]));return wrapper}
   if(method==='addClass'){node.classList.add(...args.map(String));return wrapper}
   if(method==='removeClass'){node.classList.remove(...args.map(String));return wrapper}
-  if(method==='append'){for(const child of args){const b=child&&LUMA_BRIDGES.get(child);if(!b||b.kind!=='node')throw new Error('append yalnızca LUMA DOM öğesi kabul eder');node.appendChild(b.node)}return wrapper}
+  if(method==='append'){for(const child of args){const b=child&&LUMA_BRIDGES.get(child);if(!b||b.kind!=='node')throw new Error('append yalnızca LUMA DOM öğesi kabul eder');b.node.__lumaManual=true;node.appendChild(b.node)}return wrapper}
   if(method==='remove'){if(node!==root)node.remove();return null}
   if(method==='on'){if(args.length!==2)throw new Error('on(event, functionName) kullanımı gerekli');const eventName=String(args[0]),fnName=String(args[1]);if(!/^(click|input|change|submit|keydown|keyup|focus|blur|pointerdown|pointerup)$/.test(eventName))throw new Error('Desteklenmeyen DOM olayı: '+eventName);if(typeof functions[fnName]!=='function')throw new Error('Bilinmeyen olay fonksiyonu: '+fnName);node.addEventListener(eventName,event=>{const wrapped=createEventBridge(event,node,root,doc);try{const result=functions[fnName]([wrapped]);if(result&&typeof result.then==='function')result.catch(error=>console.error(error))}catch(error){console.error(error)}});return wrapper}
   throw new Error('Bilinmeyen DOM metodu: '+method)
@@ -280,7 +280,7 @@ function renderComponent(node,env,functions,ctx){
  try{runStatements(node.children,env,functions,ctx)}
  finally{
   let stale=ctx.parentCursors.get(el);
-  while(stale){const next=stale.nextSibling;el.removeChild(stale);stale=next}
+  while(stale){const next=stale.nextSibling;if(!stale.__lumaManual)el.removeChild(stale);stale=next}
   ctx.parent=oldParent;
  }
 }
@@ -320,7 +320,7 @@ function executeLuma(source,targetWindow){
   catch(e){if(!e.__lumaReturn)throw e}
   finally{ctx.rendering=false}
   let stale=ctx.parentCursors.get(root);
-  while(stale){const next=stale.nextSibling;root.removeChild(stale);stale=next}
+  while(stale){const next=stale.nextSibling;if(!stale.__lumaManual)root.removeChild(stale);stale=next}
  };
  ctx.refresh=()=>{
   if(ctx.refreshQueued)return;
@@ -331,10 +331,10 @@ function executeLuma(source,targetWindow){
  return page.name;
 }
 function mountProject(entrySource,files,targetWindow,entryPath='main.luma'){
- const project=files||{},loaded=new Set(),visiting=new Set(),exported=[];
+ const project=files||{},visiting=new Set(),moduleExports=new Map(),exported=[];
  const normalize=(base,path)=>{const parts=(base?base.split('/').slice(0,-1):[]).concat(String(path).split('/'));const out=[];for(const p of parts){if(!p||p==='.')continue;if(p==='..')out.pop();else out.push(p)}return out.join('/')};
  const findFile=path=>{if(Object.prototype.hasOwnProperty.call(project,path))return project[path];const base=path.split('/').pop();if(Object.prototype.hasOwnProperty.call(project,base))return project[base];throw new Error('LUMA modülü bulunamadı: '+path)};
- const visit=(source,path)=>{const ast=compile(source);for(const item of ast.imports||[]){const resolved=normalize(path,item.path);if(visiting.has(resolved))throw new Error('Döngüsel modül bağımlılığı: '+resolved);if(loaded.has(resolved))continue;visiting.add(resolved);const moduleAst=visit(findFile(resolved),resolved);visiting.delete(resolved);loaded.add(resolved);const available=[];for(const page of moduleAst.pages)for(const statement of page.body)if(statement.exported)available.push(statement);for(const name of item.names||[]){const found=available.find(s=>s.name===name);if(!found)throw new Error(resolved+' modülünde dışa aktarılan isim yok: '+name);exported.push(found)}}return ast};
+ const visit=(source,path)=>{const ast=compile(source);for(const item of ast.imports||[]){const resolved=normalize(path,item.path);if(visiting.has(resolved))throw new Error('Döngüsel modül bağımlılığı: '+resolved);let available=moduleExports.get(resolved);if(!available){visiting.add(resolved);const moduleAst=visit(findFile(resolved),resolved);visiting.delete(resolved);available=[];for(const page of moduleAst.pages)for(const statement of page.body)if(statement.exported)available.push(statement);moduleExports.set(resolved,available)}for(const name of item.names||[]){const found=available.find(s=>s.name===name);if(!found)throw new Error(resolved+' modülünde dışa aktarılan isim yok: '+name);if(exported.some(s=>s.name===found.name))throw new Error('Aynı isim birden fazla kez içe aktarılamaz: '+found.name);exported.push(found)}}return ast};
  const entry=visit(entrySource,String(entryPath||'main.luma'));const page=entry.pages[0];if(!page)throw new Error('Giriş LUMA dosyasında page bulunamadı');return executeLuma({type:'program',pages:[{...page,body:[...exported,...page.body]}]},targetWindow);
 }
 function createState(initial={},onChange=()=>{}){if(!initial||typeof initial!=='object'||Array.isArray(initial))throw new TypeError('state başlangıcı bir nesne olmalı');const proxy=new Proxy({...initial},{set(target,key,value){const old=target[key];if(Object.is(old,value))return true;target[key]=value;onChange({key, value, old, state:proxy});return true},deleteProperty(target,key){if(!(key in target))return true;const old=target[key];delete target[key];onChange({key, value:undefined, old, state:proxy});return true}});return proxy;}
