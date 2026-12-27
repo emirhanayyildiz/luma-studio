@@ -50,7 +50,7 @@ class Parser{
   if(this.t[this.i].type==='css'){const css=this.next();return {type:'style',css:css.value}}
   if(this.peek('export')){this.next();const exported=this._statement();if(!['fn','declare'].includes(exported.type))throw this.err('Yalnızca fn, let veya const dışa aktarılabilir');exported.exported=true;return exported}
   if(this.peek('title')){this.next();this.need(':');return {type:'title',value:this.expr()}}
-  if(['box','text','button','input','image','link','form','header','nav','main','section','article','aside','footer','h1','h2','h3','h4','h5','h6','span','strong','em','small','ul','ol','li','label','textarea','select','option','hr','br','table','thead','tbody','tr','th','td','details','summary','figure','figcaption'].some(x=>this.peek(x)))return this.component();
+  if(['box','text','button','input','image','link','form','header','nav','main','section','article','aside','footer','h1','h2','h3','h4','h5','h6','span','strong','em','small','ul','ol','li','label','textarea','select','option','hr','br','table','thead','tbody','tr','th','td','details','summary','figure','figcaption','address','blockquote','code','pre','kbd','mark','sub','sup','dl','dt','dd','caption','colgroup','col','progress','meter','time','picture','video','source'].some(x=>this.peek(x)))return this.component();
   if(this.peek('let')||this.peek('const')){const kind=this.next().value,name=this.id();this.need('=');const value=this.expr();if(this.peek(';'))this.next();return {type:'declare',kind,name,value}}
   if(this.peek('if')){this.next();const test=this.expr();this.need('{');const yes=this.statements('}');this.need('}');let no=[];if(this.peek('else')){this.next();if(this.peek('if'))no=[this.statement()];else{this.need('{');no=this.statements('}');this.need('}')}}return {type:'if',test,yes,no}}
   if(this.peek('repeat')){this.next();const count=this.expr();this.need('{');const body=this.statements('}');this.need('}');return {type:'repeat',count,body}}
@@ -235,7 +235,7 @@ function runStatements(statements,env,functions,renderContext){for(const s of st
 function safeUrl(value,kind){const raw=String(value??'').trim();if(!raw)return '';if(/^[\u0000-\u0020]*(javascript|vbscript):/i.test(raw))throw new Error('Güvenli olmayan URL engellendi');if(kind==='link'&&/^(data|blob):/i.test(raw))throw new Error('Link için data/blob URL engellendi');if(kind==='image'&&/^data:/i.test(raw)&&!/^data:image\/(png|gif|jpeg|webp);base64,/i.test(raw))throw new Error('Güvenli olmayan görsel URL engellendi');return raw}
 function renderComponent(node,env,functions,ctx){
  const doc=ctx.doc;
- const tags={box:'div',text:'p',button:'button',input:'input',image:'img',link:'a',form:'form',header:'header',nav:'nav',main:'main',section:'section',article:'article',aside:'aside',footer:'footer',h1:'h1',h2:'h2',h3:'h3',h4:'h4',h5:'h5',h6:'h6',span:'span',strong:'strong',em:'em',small:'small',ul:'ul',ol:'ol',li:'li',label:'label',textarea:'textarea',select:'select',option:'option',hr:'hr',br:'br',table:'table',thead:'thead',tbody:'tbody',tr:'tr',th:'th',td:'td',details:'details',summary:'summary',figure:'figure',figcaption:'figcaption'};
+ const tags={box:'div',text:'p',button:'button',input:'input',image:'img',link:'a',form:'form',header:'header',nav:'nav',main:'main',section:'section',article:'article',aside:'aside',footer:'footer',h1:'h1',h2:'h2',h3:'h3',h4:'h4',h5:'h5',h6:'h6',span:'span',strong:'strong',em:'em',small:'small',ul:'ul',ol:'ol',li:'li',label:'label',textarea:'textarea',select:'select',option:'option',hr:'hr',br:'br',table:'table',thead:'thead',tbody:'tbody',tr:'tr',th:'th',td:'td',details:'details',summary:'summary',figure:'figure',figcaption:'figcaption',address:'address',blockquote:'blockquote',code:'code',pre:'pre',kbd:'kbd',mark:'mark',sub:'sub',sup:'sup',dl:'dl',dt:'dt',dd:'dd',caption:'caption',colgroup:'colgroup',col:'col',progress:'progress',meter:'meter',time:'time',picture:'picture',video:'video',source:'source'};
  const tag=tags[node.tag];
  const key=(ctx.iterationPath||'')+':'+(node.loc?node.loc.offset:String(node));
  let el=ctx.previousNodes.get(key);
@@ -264,14 +264,16 @@ function renderComponent(node,env,functions,ctx){
   else if(oldKey==='disabled'||oldKey==='required')el[oldKey]=false;
   else if(oldKey==='value')el.value='';
   else if(oldKey==='placeholder')el.placeholder='';
+  else if(['checked','selected','multiple','hidden'].includes(oldKey)&&oldKey in el)el[oldKey]=false;
+  else if(['role','title','name','for','target','rel','tabindex','autocomplete','method','action','enctype','download','placeholder','alt','colspan','rowspan','src','href'].includes(oldKey)||/^(aria|data)[A-Z]/.test(oldKey)){const attr=oldKey.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());el.removeAttribute(attr)}
   else if(oldKey==='class')el.className='';
   else if(oldKey==='id'||oldKey==='src'||oldKey==='href'||oldKey==='type')el.removeAttribute(oldKey);
  }
  for(const [k,v] of Object.entries(node.props)){
   let val;
   try{val=evaluate(v,env,functions)}catch(err){if(v.type==='variable')val=v.name;else throw err}
-  if(k==='src'&&node.tag==='image'){const url=safeUrl(val,'image');if(el.getAttribute('src')!==url)el.setAttribute('src',url)}
-  else if(k==='href'&&node.tag==='link'){const url=safeUrl(val,'link');if(el.getAttribute('href')!==url)el.setAttribute('href',url)}
+  if(k==='src'){const url=safeUrl(val,'image');if(el.getAttribute('src')!==url)el.setAttribute('src',url)}
+  else if(k==='href'){const url=safeUrl(val,'link');if(el.getAttribute('href')!==url)el.setAttribute('href',url)}
   else if(k==='value'&&node.tag==='input'){const value=String(val);if(el.value!==value)el.value=value}
   else if(k==='placeholder'&&node.tag==='input')el.placeholder=String(val)
   else if(unitStyle[k]){const css=toCssValue(k,val);if(el.style[unitStyle[k]]!==css)el.style[unitStyle[k]]=css}
@@ -284,8 +286,8 @@ function renderComponent(node,env,functions,ctx){
   else if(k==='multiple'&&'multiple' in el)el.multiple=Boolean(val);
   else if(k==='hidden')el.hidden=Boolean(val);
   else if(k==='class')el.className=String(val);
-  else if(['role','title','name','for','target','rel','tabindex','autocomplete','method','action','enctype','download','placeholder','alt','colspan','rowspan','ariaLabel','ariaDescribedby','ariaHidden','dataState','dataValue'].includes(k)){
-   const attr=({for:'for',tabindex:'tabindex',ariaLabel:'aria-label',ariaDescribedby:'aria-describedby',ariaHidden:'aria-hidden',dataState:'data-state',dataValue:'data-value'})[k]||k;
+  else if(['role','title','name','for','target','rel','tabindex','autocomplete','method','action','enctype','download','placeholder','alt','colspan','rowspan'].includes(k)||/^(aria|data)[A-Z]/.test(k)){
+   const attr=k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());
    if(['action','href','src'].includes(attr))safeUrl(val,'link');
    if(val===false||val===null||val===undefined)el.removeAttribute(attr);else el.setAttribute(attr,String(val));
   }
