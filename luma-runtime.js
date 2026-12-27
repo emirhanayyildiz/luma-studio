@@ -187,7 +187,7 @@ async function evaluateAsync(node,env,functions){
  return evaluate(node,env,functions);
 }
 async function runStatementsAsync(statements,env,functions,ctx,depth=1){
- for(const s of statements){ctx.currentNode=s;try{
+ for(const s of statements){ctx.currentNode=s;if(ctx.debugger)ctx.debugger.hit(s,env,functions);try{
   if(s.type==='declare'){const value=await evaluateAsync(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!env.__lumaConstBindings)Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}}
   else if(s.type==='assign'){const target=s.target||{type:'variable',name:s.name};const value=await evaluateAsync(s.value,env,functions);if(target.type==='variable'){let scope=env;while(scope&&!Object.prototype.hasOwnProperty.call(scope,target.name))scope=Object.getPrototypeOf(scope);if(!scope||scope===Object.prototype)throw new Error('Tanımsız değişkene atama: '+target.name);if(scope.__lumaConstBindings&&scope.__lumaConstBindings.has(target.name))throw new Error('const değişkenine yeniden değer atanamaz: '+target.name);scope[target.name]=value}else{const object=evaluate(target.object,env,functions),key=target.type==='member'?target.property:evaluate(target.index,env,functions);if(!object||typeof object!=='object'||['__proto__','prototype','constructor'].includes(String(key)))throw new Error('Güvenli olmayan özellik ataması');object[key]=value}if(ctx.refresh)ctx.refresh()}
   else if(s.type==='if')await runStatementsAsync(await evaluateAsync(s.test,env,functions)?s.yes:s.no,env,functions,ctx,depth);
@@ -267,7 +267,7 @@ function renderComponent(node,env,functions,ctx){
   el.__lumaListeners=true;
   el.addEventListener('click',event=>{const s=el.__lumaEventState;if(!s||!s.node.events.onClick)return;const previous=s.ctx.inEvent;s.ctx.inEvent=true;try{const local=Object.create(s.env);local.event=createEventBridge(event,el,s.ctx.root,doc);runStatements(s.node.events.onClick,local,s.functions,s.ctx)}catch(e){s.ctx.error(e)}finally{s.ctx.inEvent=previous}});
   el.addEventListener('input',event=>{const s=el.__lumaEventState;if(!s||!s.node.events.onInput)return;const previous=s.ctx.inEvent;s.ctx.inEvent=true;try{const local=Object.create(s.env);local.value=el.value;local.event=createEventBridge(event,el,s.ctx.root,doc);runStatements(s.node.events.onInput,local,s.functions,s.ctx)}catch(e){s.ctx.error(e)}finally{s.ctx.inEvent=previous}});
-  el.addEventListener('submit',e=>{const s=el.__lumaEventState;if(!s||!s.node.events.onSubmit)return;e.preventDefault();const previous=s.ctx.inEvent;s.ctx.inEvent=true;try{const local=Object.create(s.env);local.form=el;runStatements(s.node.events.onSubmit,local,s.functions,s.ctx)}catch(err){s.ctx.error(err)}finally{s.ctx.inEvent=previous}});
+  el.addEventListener('submit',e=>{const s=el.__lumaEventState;if(!s||!s.node.events.onSubmit)return;e.preventDefault();const previous=s.ctx.inEvent;s.ctx.inEvent=true;try{const local=Object.create(s.env);local.form=el;local.event=createEventBridge(e,el,s.ctx.root,doc);runStatements(s.node.events.onSubmit,local,s.functions,s.ctx)}catch(err){s.ctx.error(err)}finally{s.ctx.inEvent=previous}});
  }
  const parent=ctx.parent;
  let cursor=ctx.parentCursors.get(parent);
