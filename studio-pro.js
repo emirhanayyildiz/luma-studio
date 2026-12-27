@@ -29,7 +29,7 @@ function validate(){
   else if(ext==='css'){if(typeof CSSStyleSheet!=='undefined'){const sheet=new CSSStyleSheet();sheet.replaceSync(source)}}
   else if(ext==='html'){if(!/<html|<body|<head|<main|<div|<section|<h[1-6]|<!doctype/i.test(source))throw new Error('HTML içinde tanınan bir belge veya eleman bulunamadı')}
   else throw new Error('Desteklenmeyen dosya türü: .'+ext);
-  diagnostics.className='ide-diagnostics ok';diagnostics.textContent='✓ '+ext.toUpperCase()+' denetimi geçti · '+source.split('\\n').length+' satır';return true;
+  diagnostics.className='ide-diagnostics ok';diagnostics.textContent='✓ '+ext.toUpperCase()+' denetimi geçti · '+source.split('\n').length+' satır';return true;
  }catch(e){diagnostics.className='ide-diagnostics error';diagnostics.textContent='Hata: '+String(e.message||e);return false}
 }
 function saveProject(){files[active]=editor.value;try{localStorage.setItem('luma-studio-files',JSON.stringify(files));log('Proje tarayıcıya kaydedildi.','ok');byId('status').textContent='Kaydedildi · '+active}catch(e){log('Kayıt başarısız: '+e.message,'err')}}
