@@ -12,7 +12,7 @@ const runtime = require('../luma-runtime.js');
 
     const lumaSource = `page Compatibility {
   let count = 1
-  let model = {items: [2, 3, 4]}
+  let model = {items: [2, 3, 4]}\n  model.items[0] = model.items[0] + 1
   fn total(a, b) { return a + b }
   box [id: "app-view", pad: 10, bg: "#101010"] {
     text total(model.items[0] + count, 4) [id: "result", color: "#c4b5fd"]
@@ -37,7 +37,7 @@ const runtime = require('../luma-runtime.js');
     const vanillaBefore = await page.evaluate(() => {
       const root=document.getElementById('vanilla');root.replaceChildren();
       const container=document.createElement('div');container.id='app-view';container.style.display='flex';container.style.flexDirection='column';container.style.boxSizing='border-box';container.style.padding='10px';container.style.backgroundColor='rgb(16, 16, 16)';
-      let count=1;const model={items:[2,3,4]};
+      let count=1;const model={items:[3,3,4]};
       const result=document.createElement('p');result.id='result';result.style.color='rgb(196, 181, 253)';
       const rows=[];
       const condition=document.createElement('p');condition.id='condition';condition.textContent='ready';
@@ -56,7 +56,7 @@ const runtime = require('../luma-runtime.js');
       const root=document.getElementById('vanilla');root.replaceChildren();
       let count=1;const model={items:[2,3,4]};const p=document.createElement('p');const b=document.createElement('button');b.textContent='Increase';b.addEventListener('click',()=>{count++;p.textContent=String(model.items[0]+count+4)});p.textContent=String(model.items[0]+count+4);root.append(p,b);b.click();return p.textContent;
     });
-    assert.equal(lumaAfter,'8');
+    assert.equal(lumaAfter,'9');
     assert.equal(lumaAfter,vanillaAfter,'LUMA and native JavaScript should agree after an event-driven state update');
 
     const source=runtime.compile('page A { let values = [1, 2]; values[0] = 7; let data = {name: "Luma"}; data.name = "Studio" }');
