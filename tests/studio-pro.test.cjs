@@ -22,14 +22,9 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
-    page.on('console', msg => console.error('BROWSER_CONSOLE', msg.type(), msg.text(), JSON.stringify(msg.location())));
-    const pageErrors=[];page.on('pageerror', error => { pageErrors.push(error); console.error('PAGEERROR_STACK', error.stack, error.message); });
+    page.on('pageerror', error => { throw error; });
     await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
     await page.waitForSelector('.ide-workspace');
-    await page.waitForTimeout(150);
-    const initialSrcdoc=await page.locator('#ideFrame').getAttribute('srcdoc')||'';
-    const messageIndex=initialSrcdoc.indexOf('const message');
-    console.error('DEBUG_FRAME', JSON.stringify({errors:pageErrors.map(e=>e.message),srcdocLength:initialSrcdoc.length,messageIndex,excerpt:messageIndex>=0?initialSrcdoc.slice(messageIndex-180,messageIndex+280):initialSrcdoc.slice(-600)}));
 
     assert.equal(await page.locator('#ideSyntax').count(), 1, 'syntax highlighting layer should be mounted');
     assert.ok(await page.locator('#ideSyntax .tok-keyword').count() > 0, 'LUMA keywords should be highlighted');
