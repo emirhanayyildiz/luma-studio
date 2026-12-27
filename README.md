@@ -1,4 +1,4 @@
-# ✨ Luma Studio (`v0.5.0`)
+# ✨ Luma Studio (`v0.7.0`)
 
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-playground.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
 
@@ -32,6 +32,23 @@ page Counter {
   }
 }
 ```
+
+## Luma Studio IDE 0.7.0
+
+The browser IDE now includes a project explorer, multi-file tabs, syntax-colored LUMA source overlay, live isolated preview, diagnostics, command palette, find/replace, auto-indentation, local autosave, and full-project import/export. It remains a lightweight browser IDE rather than a full replacement for VS Code or browser DevTools.
+
+### Compatibility snapshot
+
+| Capability | LUMA Studio 0.7.0 | Mature HTML/CSS/JS IDEs |
+|---|---|---|
+| LUMA syntax coloring | Included | Language-specific tooling |
+| Multi-file editing | Included | Included |
+| Live preview | Included | Included |
+| Find/replace and command palette | Included | Included |
+| Syntax diagnostics | Basic parser diagnostics | Rich language servers |
+| HTML/CSS/JS editing | Export target, not full native editor modes | Full language support |
+| Breakpoint debugger | Not included | Commonly included |
+| Extensions and Git UI | Not included | Commonly included |
 
 ## Web playground
 
