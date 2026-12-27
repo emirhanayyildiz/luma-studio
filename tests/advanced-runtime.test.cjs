@@ -26,6 +26,16 @@ const path=require('node:path');
   await page.locator('#increase').click();
   assert.equal(await page.locator('#count').textContent(),'2');
 
+  const inputSource=`page InputEvents {
+    text "waiting" [id: "input-result"]
+    input [id: "name"] {
+      onInput { dom.query("#input-result").text(event.target.value) }
+    }
+  }`;
+  await page.evaluate(source=>LumaRuntime.mount(source,window),inputSource);
+  await page.locator('#name').fill('LUMA DOM');
+  assert.equal(await page.locator('#input-result').textContent(),'LUMA DOM');
+
   const collectionSource=`page Collections {
     fn double(value) { return value * 2 }
     let values = [1, 2, 3]
