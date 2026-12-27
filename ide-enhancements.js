@@ -221,7 +221,7 @@
     const b = document.createElement('button'); b.className = 'tab active'; b.dataset.file = name; b.textContent = name;
     $('tabs').insertBefore(b, $('addBtn'));
     active = name; $('fileLabel').textContent = name;
-    window.LumaStudioAPI.refreshFiles(); persist();
+    window.LumaStudioAPI.window.LumaStudioAPI.refreshFiles(); persist();
   });
 
   const commands = [
