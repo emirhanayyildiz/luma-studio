@@ -89,6 +89,8 @@ The component set includes semantic landmarks and content elements such as `head
 
 Inline component styling also supports expanded CSS properties including grid/flex layout, sizing constraints, spacing, typography, positioning, overflow, transforms, transitions, and object fitting. For full CSS selectors and responsive rules, use a `style` block.
 
+**Error handling:** LUMA supports `try`/`catch`/`finally` and `throw` in synchronous and asynchronous function bodies. A caught error is exposed to the catch variable as its message string.
+
 **Scope note:** LUMA 1.2 is a declarative web UI language with a JavaScript-like expression/runtime layer. It is not yet a complete ECMAScript implementation; advanced JavaScript syntax and APIs remain on the roadmap.
 
 ## Advanced LUMA runtime (1.2)
