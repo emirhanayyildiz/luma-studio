@@ -36,3 +36,16 @@ test('parser captures nested CSS blocks as raw stylesheet nodes', () => {
 test('lexer reports an unclosed CSS style block', () => {
   assert.throws(() => compile('page A { style { .card { color: red; }'), /Kapatılmamış style bloğu/);
 });
+
+test('parser supports try/catch/finally and throw', () => {
+  const body = compile('page A { try { throw "bad" } catch (reason) { text reason } finally { text "done" } }').pages[0].body;
+  assert.equal(body[0].type, 'try');
+  assert.equal(body[0].body[0].type, 'throw');
+  assert.equal(body[0].catchName, 'reason');
+  assert.equal(body[0].finallyBody.length, 1);
+});
+test('parser permits try/finally without catch', () => {
+  const node = compile('page A { try { text "work" } finally {} }').pages[0].body[0];
+  assert.equal(node.type, 'try');
+  assert.equal(node.catchName, null);
+});
