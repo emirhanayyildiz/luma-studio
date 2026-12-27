@@ -24,3 +24,33 @@ test('engine compatibility entry point uses the exact runtime parser', () => {
   const source = 'page App { let state = {items: [1, 2]}; state.items[0] = 9; text state.items[0] }';
   assert.deepEqual(engine.compile(source), compile(source));
 });
+
+test('parser captures nested CSS blocks as raw stylesheet nodes', () => {
+  const source = 'page Site { style { :root { --accent: #8b5cf6; } @media (max-width: 700px) { .hero { display: grid; } } } main { h1 "Hello" } }';
+  const body = compile(source).pages[0].body;
+  assert.equal(body[0].type, 'style');
+  assert.match(body[0].css, /--accent/);
+  assert.match(body[0].css, /@media/);
+  assert.equal(body[1].tag, 'main');
+});
+test('lexer reports an unclosed CSS style block', () => {
+  assert.throws(() => compile('page A { style { .card { color: red; }'), /Kapatılmamış style bloğu/);
+});
+
+test('parser supports try/catch/finally and throw', () => {
+  const body = compile('page A { try { throw "bad" } catch (reason) { text reason } finally { text "done" } }').pages[0].body;
+  assert.equal(body[0].type, 'try');
+  assert.equal(body[0].body[0].type, 'throw');
+  assert.equal(body[0].catchName, 'reason');
+  assert.equal(body[0].finallyBody.length, 1);
+});
+test('parser permits try/finally without catch', () => {
+  const node = compile('page A { try { text "work" } finally {} }').pages[0].body[0];
+  assert.equal(node.type, 'try');
+  assert.equal(node.catchName, null);
+});
+
+test('component bodies accept semicolon separators', () => {
+  const children = compile('page A { section { h1 "Title"; p "Body"; } }').pages[0].body[0].children;
+  assert.deepEqual(children.map(node => node.tag), ['h1', 'p']);
+});

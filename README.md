@@ -1,4 +1,4 @@
-# ✨ Luma Studio (`v1.1.0`)
+# ✨ Luma Studio (`v1.2.0`)
 
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-delta.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
 
@@ -10,7 +10,7 @@
 
 - **Zero dependencies:** Runs with plain JavaScript without requiring React, Vue, or another UI framework.
 - **Language engine:** Includes its own tokenizer, parser, and AST compiler.
-- **Language constructs:** Supports `page`, `box`, `text`, `button`, `input`, `image`, `link`, `form`, `let`/`const`, conditionals, loops, and custom functions.
+- **Language constructs:** Supports `page`, semantic HTML5 elements, CSS blocks, `let`/`const`, conditionals, loops, custom functions, DOM events, modules, and async functions.
 - **Reactive state:** A Proxy-based state API tracks changes and updates the UI.
 - **Safety checks:** Blocks unsafe URL schemes such as `javascript:` and `vbscript:`.
 - **Diagnostics:** Reports syntax and runtime errors with line and column information.
@@ -51,7 +51,49 @@ The browser IDE now supports multi-file LUMA, HTML, CSS, JavaScript, and JSON pr
 | Extensions and Git UI | Not included | Commonly included |
 
 
-## Advanced LUMA runtime (1.1)
+
+## LUMA language 1.2 — CSS and semantic HTML
+
+LUMA now accepts real CSS inside a page-level `style { ... }` block. The stylesheet is parsed as a balanced raw CSS block, so nested selectors, pseudo-classes, custom properties, keyframes, and media queries do not need to be rewritten as LUMA tokens.
+
+```luma
+page Landing {
+  title: "LUMA Landing"
+
+  style {
+    :root { --accent: #8b5cf6; }
+    body { margin: 0; background: #080b14; color: white; }
+    .hero { min-height: 80vh; display: grid; place-items: center; }
+    .hero h1 { color: var(--accent); }
+    @media (max-width: 700px) {
+      .hero { min-height: 60vh; padding: 24px; }
+    }
+  }
+
+  header [class: "site-header"] {
+    nav { link "Home" [href: "#home"] }
+  }
+  main [id: "home", class: "hero"] {
+    section {
+      h1 "Build with LUMA"
+      p "HTML structure, CSS and behavior in one source language."
+      button "Explore" { onClick { dom.query("#home").addClass("is-active") } }
+    }
+  }
+}
+```
+
+### Semantic HTML and attributes
+
+The component set includes semantic landmarks and content elements such as `header`, `nav`, `main`, `section`, `article`, `aside`, `footer`, headings, lists, tables, media, and text-formatting elements. Common HTML attributes are supported, including `role`, `title`, `name`, `href`, `src`, `alt`, `target`, `rel`, `tabIndex`, and camelCase ARIA/data attributes such as `ariaLabel`, `ariaHidden`, and `dataState`.
+
+Inline component styling also supports expanded CSS properties including grid/flex layout, sizing constraints, spacing, typography, positioning, overflow, transforms, transitions, and object fitting. For full CSS selectors and responsive rules, use a `style` block.
+
+**Error handling:** LUMA supports `try`/`catch`/`finally` and `throw` in synchronous and asynchronous function bodies. A caught error is exposed to the catch variable as its message string.
+
+**Scope note:** LUMA 1.2 is a declarative web UI language with a JavaScript-like expression/runtime layer. It is not yet a complete ECMAScript implementation; advanced JavaScript syntax and APIs remain on the roadmap.
+
+## Advanced LUMA runtime (1.2)
 
 ### Arrays and objects
 
