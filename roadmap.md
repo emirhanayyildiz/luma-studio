@@ -38,3 +38,20 @@
 - [ ] Step-through debugger and breakpoints
 - [ ] Native HTML/CSS/JavaScript language modes and browser DevTools integration
 - [ ] Automated mobile-device and accessibility regression coverage
+
+
+## 1.0.0 — language and IDE compatibility
+- [x] Make luma-runtime.js the single source of truth for parsing and compilation
+- [x] Add array and object literals, index/member reads and safe property updates
+- [x] Add safe string and array helpers
+- [x] Correct adjacent-identifier subtraction tokenization and malformed numeric literals
+- [x] Reject return statements outside functions
+- [x] Refresh the UI after collection mutation statements
+- [x] Add multi-file HTML, CSS, JavaScript and JSON editing
+- [x] Add language-aware basic validation and isolated previews for web files
+- [x] Add semantic browser comparison against native JavaScript rendering and event updates
+- [x] Add project import/rename support for web source files
+- [ ] Full language server, advanced semantic completion and cross-file diagnostics
+- [ ] Step-through debugger, breakpoints and source maps
+- [ ] Full JavaScript module/async-await semantics in LUMA
+- [ ] Native mobile-device regression matrix and accessibility audit
