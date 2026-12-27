@@ -104,14 +104,20 @@ function evaluate(node,env,functions){
    const method=node.callee.property;
    if(['__proto__','prototype','constructor','caller','callee','arguments'].includes(String(method)))throw new Error('Güvenlik nedeniyle bu özellik erişime kapalı: '+method);
    const object=evaluate(node.callee.object,env,functions);
+   const mathMethods=['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign'];
+   const arrayMethods=['includes','indexOf','join','slice','push','pop'];
+   const stringMethods=['includes','startsWith','endsWith','toUpperCase','toLowerCase','trim','slice'];
+   const allowed=object===Math?mathMethods.includes(method):Array.isArray(object)?arrayMethods.includes(method):typeof object==='string'?stringMethods.includes(method):false;
+   if(!allowed)throw new Error('Yalnızca izin verilen Math, dizi ve metin fonksiyonları çağrılabilir');
    const args=node.args.map(x=>evaluate(x,env,functions));
-   if(object===Math&&['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign'].includes(method))return Math[method](...args);
-   if(Array.isArray(object)){if(method==='includes')return object.includes(...args);if(method==='indexOf')return object.indexOf(...args);if(method==='join')return object.join(...args);if(method==='slice')return object.slice(...args);if(method==='push'){object.push(...args);return object.length}if(method==='pop'&&args.length===0)return object.pop()}
-   if(typeof object==='string'){if(method==='includes')return object.includes(...args);if(method==='startsWith')return object.startsWith(...args);if(method==='endsWith')return object.endsWith(...args);if(method==='toUpperCase'&&args.length===0)return object.toUpperCase();if(method==='toLowerCase'&&args.length===0)return object.toLowerCase();if(method==='trim'&&args.length===0)return object.trim();if(method==='slice')return object.slice(...args)}
-   throw new Error('Yalnızca izin verilen Math, dizi ve metin fonksiyonları çağrılabilir');
+   if(object===Math)return Math[method](...args);
+   if(Array.isArray(object)){if(method==='includes')return object.includes(...args);if(method==='indexOf')return object.indexOf(...args);if(method==='join')return object.join(...args);if(method==='slice')return object.slice(...args);if(method==='push'){object.push(...args);return object.length}if(method==='pop'){if(args.length)throw new Error('pop parametre kabul etmez');return object.pop()}}
+   if(typeof object==='string'){if(method==='includes')return object.includes(...args);if(method==='startsWith')return object.startsWith(...args);if(method==='endsWith')return object.endsWith(...args);if(method==='toUpperCase'){if(args.length)throw new Error('toUpperCase parametre kabul etmez');return object.toUpperCase()}if(method==='toLowerCase'){if(args.length)throw new Error('toLowerCase parametre kabul etmez');return object.toLowerCase()}if(method==='trim'){if(args.length)throw new Error('trim parametre kabul etmez');return object.trim()}if(method==='slice')return object.slice(...args)}
   }
   if(node.callee.type==='variable'){
    const name=node.callee.name;
+   const builtins=['notify','navigate','log','len','str','num','fetchJson'];
+   if(!builtins.includes(name)&&typeof functions[name]!=='function')throw new Error('Bilinmeyen fonksiyon: '+name);
    const args=node.args.map(x=>evaluate(x,env,functions));
    if(name==='notify')return alert(String(args[0]??''));
    if(name==='navigate'){const destination=String(args[0]??'/');if(/^\s*javascript:/i.test(destination))throw new Error('Güvenli olmayan gezinme engellendi');targetNavigate(destination);return}
@@ -120,8 +126,7 @@ function evaluate(node,env,functions){
    if(name==='str')return String(args[0]);
    if(name==='num')return Number(args[0]);
    if(name==='fetchJson')return fetch(String(args[0])).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
-   if(functions[name])return functions[name](args);
-   throw new Error('Bilinmeyen fonksiyon: '+name);
+   return functions[name](args);
   }
   throw new Error('Bu ifade çağrılabilir değil');
  }
