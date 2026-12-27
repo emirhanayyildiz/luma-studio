@@ -12,7 +12,8 @@ const runtime = require('../luma-runtime.js');
 
     const lumaSource = `page Compatibility {
   let count = 1
-  let model = {items: [2, 3, 4]}\n  model.items[0] = model.items[0] + 1
+  let model = {items: [2, 3, 4]}
+  model.items[0] = model.items[0] + 1
   fn total(a, b) { return a + b }
   box [id: "app-view", pad: 10, bg: "#101010"] {
     text total(model.items[0] + count, 4) [id: "result", color: "#c4b5fd"]
