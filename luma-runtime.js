@@ -95,7 +95,7 @@ function makeDomBridge(node,root,doc){
   if(method==='removeClass'){node.classList.remove(...args.map(String));return wrapper}
   if(method==='append'){for(const child of args){const b=child&&LUMA_BRIDGES.get(child);if(!b||b.kind!=='node')throw new Error('append yalnızca LUMA DOM öğesi kabul eder');node.appendChild(b.node)}return wrapper}
   if(method==='remove'){if(node!==root)node.remove();return null}
-  if(method==='on'){if(args.length!==2)throw new Error('on(event, functionName) kullanımı gerekli');const eventName=String(args[0]),fnName=String(args[1]);if(!/^(click|input|change|submit|keydown|keyup|focus|blur|pointerdown|pointerup)$/.test(eventName))throw new Error('Desteklenmeyen DOM olayı: '+eventName);if(typeof functions[fnName]!=='function')throw new Error('Bilinmeyen olay fonksiyonu: '+fnName);node.addEventListener(eventName,event=>{const wrapped=createEventBridge(event,node,root,doc);try{functions[fnName]([wrapped])}catch(error){console.error(error)}});return wrapper}
+  if(method==='on'){if(args.length!==2)throw new Error('on(event, functionName) kullanımı gerekli');const eventName=String(args[0]),fnName=String(args[1]);if(!/^(click|input|change|submit|keydown|keyup|focus|blur|pointerdown|pointerup)$/.test(eventName))throw new Error('Desteklenmeyen DOM olayı: '+eventName);if(typeof functions[fnName]!=='function')throw new Error('Bilinmeyen olay fonksiyonu: '+fnName);node.addEventListener(eventName,event=>{const wrapped=createEventBridge(event,node,root,doc);try{const result=functions[fnName]([wrapped]);if(result&&typeof result.then==='function')result.catch(error=>console.error(error))}catch(error){console.error(error)}});return wrapper}
   throw new Error('Bilinmeyen DOM metodu: '+method)
  }});
  return wrapper;
@@ -177,7 +177,7 @@ function evaluate(node,env,functions){
  throw new Error('Desteklenmeyen ifade');
 }
 async function evaluateAsync(node,env,functions){
- if(node.type==='await')return await evaluateAsync(node.arg,env,functions);
+ if(node.type==='await')return await evaluateAsync(node.arg,env,functions);\n if(node.type==='unary'){const value=await evaluateAsync(node.arg,env,functions);return node.op==='!'?!value:-Number(value)}
  if(node.type==='binary'){const left=await evaluateAsync(node.left,env,functions);if(node.op==='&&')return left&&await evaluateAsync(node.right,env,functions);if(node.op==='||')return left||await evaluateAsync(node.right,env,functions);const right=await evaluateAsync(node.right,env,functions);return evaluate({type:'binary',op:node.op,left:{type:'literal',value:left},right:{type:'literal',value:right}},env,functions)}
  if(node.type==='array'){const values=[];for(const item of node.items)values.push(await evaluateAsync(item,env,functions));return values}
  if(node.type==='object'){const value=Object.create(null);for(const entry of node.entries)value[entry.key]=await evaluateAsync(entry.value,env,functions);return value}
