@@ -1,4 +1,4 @@
-# ✨ Luma Studio (`v1.0.0`)
+# ✨ Luma Studio (`v1.1.0`)
 
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-delta.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
 
@@ -49,6 +49,75 @@ The browser IDE now supports multi-file LUMA, HTML, CSS, JavaScript, and JSON pr
 | HTML/CSS/JS editing | Multi-file editing and preview | Full language support |
 | Breakpoint debugger | Not included | Commonly included |
 | Extensions and Git UI | Not included | Commonly included |
+
+
+## Advanced LUMA runtime (1.1)
+
+### Arrays and objects
+
+Arrays support mutation and query helpers including `push`, `pop`, `shift`, `unshift`, `splice`, `slice`, `concat`, `reverse`, `sort`, `at`, `map`, `filter`, `find`, `findIndex`, `some`, `every`, `forEach`, `flat`, and `flatMap`. Callback arguments are `(item, index, array)`. Safe object helpers include `Object.keys`, `Object.values`, `Object.entries`, and JSON parse/stringify.
+
+### DOM and events
+
+The runtime exposes a scoped `dom` API; selectors are restricted to the LUMA app root.
+
+```luma
+page DomExample {
+  fn update(event) {
+    dom.query("#status").text("Clicked: " + event.type)
+  }
+  text "Ready" [id: "status"]
+  button "Run" [id: "run"]
+  dom.query("#run").on("click", "update")
+}
+```
+
+Use `dom.query`, `dom.queryAll`, and `dom.create`. DOM wrappers expose `text`, `attr`, `style`, `addClass`, `removeClass`, `append`, `remove`, and `on`. Event objects expose safe event metadata, `target`, `preventDefault()`, and `stopPropagation()`. Script, iframe, object, embed, style, link, and meta elements cannot be created through this bridge.
+
+### Modules
+
+LUMA modules use named imports and exports. Add the imported `.luma` file to the same Studio project:
+
+```luma
+// math.luma
+page Math {
+  export fn double(value) {
+    return value * 2
+  }
+}
+```
+
+```luma
+// main.luma
+import { double } from "math.luma";
+page App {
+  text double(21)
+}
+```
+
+The project loader resolves imports from project files and reports missing exports and circular dependencies. Exported declarations are linked into the entry page; keep exported functions self-contained for now.
+
+### Async / await
+
+```luma
+page AsyncExample {
+  let status = "Loading"
+  async fn load() {
+    let result = await fetchJson("https://example.com/data.json")
+    status = result.message
+  }
+  text status
+  button "Load" {
+    onClick { load() }
+  }
+}
+```
+
+Async functions return promises. `await` is valid inside `async fn`; rejected async calls are forwarded to the runtime error panel.
+
+### Debugging
+
+The runtime exposes `window.LumaDebugger` with source-line breakpoints, a bounded execution trace, variable snapshots, and breakpoint callbacks. In Studio, place the editor cursor on a LUMA line and select **Kesme noktası**; breakpoint hits are reported in the IDE console. This release provides trace/breakpoint notifications, not a pausable step-through debugger.
 
 ## Performance benchmark
 
