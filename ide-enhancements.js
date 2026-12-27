@@ -49,7 +49,7 @@
   palette.innerHTML = '<section class="ide-palette" role="dialog" aria-modal="true" aria-label="Komut paleti"><input id="ideCommandInput" placeholder="Komut ara..." autocomplete="off"><div id="ideCommandList"></div><small>↑ ↓ gezin · Enter çalıştır · Esc kapat</small></section>';
   document.body.append(palette);
 
-  const keywords = new Set(['page','title','box','text','button','input','image','link','form','let','const','if','else','repeat','for','in','fn','return','onClick','onInput','onSubmit']);
+  const keywords = new Set(['page','title','box','text','button','input','image','link','form','let','const','if','else','repeat','for','in','fn','return','onClick','onInput','onSubmit','function','class','new','import','export','from','async','await','var','while','try','catch','throw','switch','case','break','continue','this','typeof','true','false','null','undefined']);
   const builtins = new Set(['notify','navigate','log','fetchJson','Math','len','str','num','true','false','null']);
   function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
   function highlight(source) {
@@ -87,7 +87,7 @@
     const line = before.split('\n').length;
     const col = before.length - before.lastIndexOf('\n');
     const cursor = $('ideCursor');
-    if (cursor) cursor.textContent = 'Ln ' + line + ', Col ' + col;
+    if (cursor) cursor.textContent = 'Ln ' + line + ', Col ' + col;\n    const language = $('ideLanguage');\n    if (language) language.textContent = (typeof active === 'string' ? active.split('.').pop().toUpperCase() : 'LUMA') + ' · UTF-8';
   }
   function persist() {
     try {
