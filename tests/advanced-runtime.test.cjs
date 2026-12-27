@@ -64,6 +64,27 @@ const path=require('node:path');
   await page.locator('#load').click();
   await page.waitForFunction(()=>document.querySelector('#async-status')?.textContent==='loaded');
   assert.equal(await page.locator('#async-status').textContent(),'loaded');
-  console.log('Advanced runtime browser tests passed: DOM API/events, named modules and async/await.');
+  const cssSource=`page StyledSite {
+    title: "LUMA CSS"
+    style {
+      :root { --luma-accent: rgb(124, 58, 237); }
+      body { margin: 0; }
+      .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+      .hero h1 { color: var(--luma-accent); }
+      @media (max-width: 700px) { .hero { grid-template-columns: 1fr; } }
+    }
+    header [id: "site-header"] { text "LUMA" }
+    main [class: "hero"] {
+      section { h1 "Build beyond limits" }
+      section { p "CSS blocks compile directly into the page." }
+    }
+  }`;
+  await page.evaluate(source=>LumaRuntime.mount(source,window),cssSource);
+  assert.equal(await page.locator('header#site-header').count(),1,'semantic header should render');
+  assert.equal(await page.locator('main.hero').count(),1,'semantic main should render');
+  assert.equal(await page.locator('h1').textContent(),'Build beyond limits');
+  assert.equal(await page.locator('h1').evaluate(el=>getComputedStyle(el).color),'rgb(124, 58, 237)','LUMA CSS block should apply');
+  assert.ok(await page.locator('style[id^="luma-style-StyledSite"]').count(),'page CSS should be installed');
+  console.log('Advanced runtime browser tests passed: CSS blocks, semantic HTML, DOM/events, modules and async/await.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
