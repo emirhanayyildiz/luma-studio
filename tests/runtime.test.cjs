@@ -112,6 +112,17 @@ test('runtime supports Object and JSON helpers', () => {
   assert.equal(runtime.evaluate(keys,{data},{}),'name,version');
   assert.equal(runtime.evaluate(json,{data},{}),'{"name":"Luma","version":2}');
 });
+test('runtime supports reduce, string helpers and safe Object operations', () => {
+  const reduced=runtime.compile('page A { text (values.reduce(sum, 0)) }').pages[0].body[0].labelExpr;
+  const has=runtime.compile('page A { text (Object.hasOwn(data, "name")) }').pages[0].body[0].labelExpr;
+  const values=[1,2,3,4],data={name:'Luma'};
+  assert.equal(runtime.evaluate(reduced,{values},{sum:args=>args[0]+args[1]}),10);
+  assert.equal(runtime.evaluate(has,{data},{}),true);
+  const assigned=runtime.compile('page A { text (Object.assign(target, source).version) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(assigned,{target:{name:'Luma'},source:{version:2}},{}),2);
+  const textExpr=runtime.compile('page A { text (" luma ".trim().toUpperCase().replace("LUMA", "Studio")) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(textExpr,{},{}),'Studio');
+});
 test('runtime parses async functions, await and named module imports', () => {
   const ast=runtime.compile('import { double } from "math.luma"; page App { async fn load() { let result = await fetchJson("/data.json"); return result.value } }');
   assert.deepEqual(ast.imports,[{names:['double'],path:'math.luma'}]);
