@@ -44,7 +44,29 @@ const { chromium } = require('playwright');
     await page.keyboard.press('Escape');
     await page.locator('#code').fill('page Broken {');
     await page.waitForFunction(() => document.querySelector('#ideDiagnostics').classList.contains('error'));
-    console.log('Studio Pro browser test passed: workspace, explorer, diagnostics and isolated live preview.');
+    await page.evaluate(() => {
+      window.eval(`files['index.html'] = '<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body><main id="hello">Hello web</main><script src="app.js"></script></body></html>';
+files['style.css'] = '#hello { color: red; }';
+files['app.js'] = 'document.getElementById("hello").textContent = "JS connected";';
+active = 'index.html'; activate(active); window.LumaStudioAPI.refreshFiles(); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
+    });
+    await page.waitForFunction(() => document.querySelector('#ideDiagnostics')?.textContent.includes('HTML'));
+    const webPreview = await page.locator('#ideFrame').getAttribute('srcdoc');
+    assert.match(webPreview, /Hello web/);
+    assert.match(webPreview, /#hello \{ color: red; \}/);
+    assert.match(webPreview, /JS connected/);
+    await page.evaluate(() => {
+      window.eval(`active = 'style.css'; activate(active); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
+    });
+    await page.waitForFunction(() => document.querySelector('#ideDiagnostics')?.textContent.includes('CSS'));
+    assert.match(await page.locator('#ideFrame').getAttribute('srcdoc'), /CSS Önizleme/);
+    await page.evaluate(() => {
+      window.eval(`active = 'app.js'; activate(active); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
+    });
+    await page.waitForFunction(() => document.querySelector('#ideDiagnostics')?.textContent.includes('JS'));
+    assert.match(await page.locator('#ideFrame').getAttribute('srcdoc'), /JavaScript Önizleme/);
+    console.log('Studio Pro browser test passed: workspace, LUMA preview, HTML/CSS/JS validation and linked local assets.');
+
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
