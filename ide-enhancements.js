@@ -87,7 +87,8 @@
     const line = before.split('\n').length;
     const col = before.length - before.lastIndexOf('\n');
     const cursor = $('ideCursor');
-    if (cursor) cursor.textContent = 'Ln ' + line + ', Col ' + col;\n    const language = $('ideLanguage');\n    if (language) language.textContent = (typeof active === 'string' ? active.split('.').pop().toUpperCase() : 'LUMA') + ' · UTF-8';
+    if (cursor) cursor.textContent = 'Ln ' + line + ', Col ' + col;
+    const language = $('ideLanguage');\n    if (language) language.textContent = (typeof active === 'string' ? active.split('.').pop().toUpperCase() : 'LUMA') + ' · UTF-8';
   }
   function persist() {
     try {
