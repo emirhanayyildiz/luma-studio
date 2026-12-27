@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const runtime = require('../luma-runtime.js');
 let checks = 0;
 function test(name, fn) { fn(); checks++; console.log('✓ ' + name); }
-test('runtime exports stable API', () => { assert.equal(runtime.version,'0.6.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
+test('runtime exports stable API', () => { assert.equal(runtime.version,'1.0.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
 test('state emits set changes', () => { const events=[]; const state=runtime.createState({count:0},e=>events.push(e)); state.count=1; assert.equal(events.length,1); assert.equal(events[0].old,0); assert.equal(events[0].value,1); });
 test('state ignores identical values', () => { let n=0; const s=runtime.createState({x:1},()=>n++); s.x=1; assert.equal(n,0); });
 test('state reports deletions', () => { let event; const s=runtime.createState({x:1},e=>event=e); delete s.x; assert.equal(event.key,'x'); assert.equal(event.value,undefined); });
@@ -27,3 +27,27 @@ test('runtime rejects unsupported object member calls', () => {
 });
 
 console.log(`Luma runtime tests passed (${checks} tests).`);
+
+test('runtime parses array and object literals', () => {
+  const array = runtime.compile('page A { text ([10, 20, 30][1]) }').pages[0].body[0].labelExpr;
+  const object = runtime.compile('page A { text ({name: "Luma"}.name) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(array, {}, {}), 20);
+  assert.equal(runtime.evaluate(object, {}, {}), 'Luma');
+});
+test('runtime supports safe array and string methods', () => {
+  const arr = runtime.compile('page A { text ([1, 2, 3].includes(2)) }').pages[0].body[0].labelExpr;
+  const str = runtime.compile('page A { text ("luma".toUpperCase()) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(arr, {}, {}), true);
+  assert.equal(runtime.evaluate(str, {}, {}), 'LUMA');
+});
+test('runtime represents property assignment targets', () => {
+  const body = runtime.compile('page A { let data = {count: 1}; data.count = 2; let list = [1]; list[0] = 9 }').pages[0].body;
+  assert.equal(body[1].type, 'assign');
+  assert.equal(body[1].target.type, 'member');
+  assert.equal(body[3].target.type, 'index');
+});
+test('runtime blocks prototype keys in object literals and index access', () => {
+  assert.throws(() => runtime.compile('page A { text ({constructor: 1}) }'), /Güvenli olmayan nesne anahtarı/);
+  const ast = runtime.compile('page A { text ({}["constructor"]) }');
+  assert.throws(() => runtime.evaluate(ast.pages[0].body[0].labelExpr, {}, {}), /özellik erişime kapalı/);
+});
