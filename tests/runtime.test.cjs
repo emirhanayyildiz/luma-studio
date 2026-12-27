@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const runtime = require('../luma-runtime.js');
 let checks = 0;
 function test(name, fn) { fn(); checks++; console.log('✓ ' + name); }
-test('runtime exports stable API', () => { assert.equal(runtime.version,'1.0.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
+test('runtime exports stable API', () => { assert.equal(runtime.version,'1.1.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
 test('state emits set changes', () => { const events=[]; const state=runtime.createState({count:0},e=>events.push(e)); state.count=1; assert.equal(events.length,1); assert.equal(events[0].old,0); assert.equal(events[0].value,1); });
 test('state ignores identical values', () => { let n=0; const s=runtime.createState({x:1},()=>n++); s.x=1; assert.equal(n,0); });
 test('state reports deletions', () => { let event; const s=runtime.createState({x:1},e=>event=e); delete s.x; assert.equal(event.key,'x'); assert.equal(event.value,undefined); });
@@ -96,4 +96,39 @@ test('navigate rejects javascript URLs with whitespace and case variations', () 
   }
 });
 
-console.log(`Luma runtime tests passed (${checks} tests).`);
+
+test('runtime supports broad array collection operations and callbacks', () => {
+  const mapped=runtime.compile('page A { text (values.map(double).join(",")) }').pages[0].body[0].labelExpr;
+  const filtered=runtime.compile('page A { text (values.filter(isEven).length) }').pages[0].body[0].labelExpr;
+  const values=[1,2,3,4];
+  const functions={double:args=>args[0]*2,isEven:args=>args[0]%2===0};
+  assert.equal(runtime.evaluate(mapped,{values},functions),'2,4,6,8');
+  assert.equal(runtime.evaluate(filtered,{values},functions),2);
+});
+test('runtime supports Object and JSON helpers', () => {
+  const keys=runtime.compile('page A { text (Object.keys(data).join(",")) }').pages[0].body[0].labelExpr;
+  const json=runtime.compile('page A { text (JSON.stringify(data)) }').pages[0].body[0].labelExpr;
+  const data={name:'Luma',version:2};
+  assert.equal(runtime.evaluate(keys,{data},{}),'name,version');
+  assert.equal(runtime.evaluate(json,{data},{}),'{"name":"Luma","version":2}');
+});
+test('runtime parses async functions, await and named module imports', () => {
+  const ast=runtime.compile('import { double } from "math.luma"; page App { async fn load() { let result = await fetchJson("/data.json"); return result.value } }');
+  assert.deepEqual(ast.imports,[{names:['double'],path:'math.luma'}]);
+  assert.equal(ast.pages[0].body[0].async,true);
+  assert.equal(ast.pages[0].body[0].body[0].value.type,'await');
+});
+test('runtime rejects await outside async functions at evaluation time', () => {
+  const expr=runtime.compile('page A { text (await fetchJson("/x")) }').pages[0].body[0].labelExpr;
+  assert.throws(()=>runtime.evaluate(expr,{},{}),/await yalnızca async fn/);
+});
+test('runtime exposes debugger controller', () => {
+  const debug=runtime.createDebugger();let paused=null;
+  debug.onPause(frame=>paused=frame);
+  debug.setBreakpoints([3]);
+  debug.hit({type:'assign',loc:{line:3,column:1}}, {count:1});
+  assert.equal(paused.line,3);
+  assert.equal(debug.getTrace().length,1);
+});
+
+console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
