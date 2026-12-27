@@ -63,6 +63,9 @@ const runtime = require('../luma-runtime.js');
     assert.equal(source.pages[0].body[1].target.type,'index');
     assert.equal(source.pages[0].body[3].target.type,'member');
 
+    const returnError = await page.evaluate(() => { try { window.LumaRuntime.mount('page Invalid { return 1 }', window); return ''; } catch (e) { return e.message; } });
+    assert.match(returnError, /return yalnızca fonksiyon içinde kullanılabilir/);
+
     console.log('Compatibility tests passed: data, functions, conditionals, loops, DOM styling, events and state updates match native JavaScript.');
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1});
