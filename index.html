@@ -64,9 +64,12 @@ async function exportHtml(){
     if(!runtimeSource.includes('LumaRuntime')||!runtimeSource.includes('function executeLuma'))throw new Error('Runtime dosyası doğrulanamadı');
     const safeRuntime=runtimeSource.replace(/<\/script/gi,'<\\/script');
     const sourceJson=JSON.stringify(editor.value).replace(/</g,'\\u003c');
+    const projectFiles=window.LumaStudioAPI?window.LumaStudioAPI.getFiles():{[active]:editor.value};projectFiles[active]=editor.value;
+    const projectJson=JSON.stringify(projectFiles).replace(/</g,'\\u003c');
+    const entryPathJson=JSON.stringify(active).replace(/</g,'\\u003c');
     const pageTitle=active.replace(/\.luma$/i,'')||'luma-page';
     const safeTitle=pageTitle.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const output='<!doctype html>\n<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeTitle+'</title></head><body><main id="app"></main><script>'+safeRuntime+'\n;LumaRuntime.mount('+sourceJson+',window);<\/script></body></html>';
+    const output='<!doctype html>\n<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeTitle+'</title></head><body><main id="app"></main><script>'+safeRuntime+'\n;LumaRuntime.mountProject('+sourceJson+','+projectJson+',window,'+entryPathJson+');<\/script></body></html>';
     const blob=new Blob([output],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download=active.replace(/\.luma$/i,'')+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
     toast('Bağımsız HTML dışa aktarıldı');$('status').textContent='Bağımsız HTML hazır · '+a.download;
