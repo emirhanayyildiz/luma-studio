@@ -85,7 +85,7 @@ const LUMA_BRIDGES=new WeakMap();
 function makeDomBridge(node,root,doc){
  const wrapper=Object.create(null);
  LUMA_BRIDGES.set(wrapper,{kind:'node',node,methods:['text','attr','style','addClass','removeClass','append','remove','on'],invoke(method,args,functions){
-  if(!node||(!node.isConnected&&node!==root))throw new Error('DOM öğesi artık belgede değil');
+  if(!node)throw new Error('DOM öğesi bulunamadı');
   if(method==='text'){if(args.length===0)return node.textContent;node.textContent=String(args[0]??'');return wrapper}
   if(method==='attr'){if(args.length<1||args.length>2)throw new Error('attr(name[, value]) kullanımı gerekli');const name=String(args[0]);if(/^on/i.test(name)||['srcdoc','style'].includes(name.toLowerCase()))throw new Error('Bu HTML niteliğine erişim engellendi');if(args.length===1)return node.getAttribute(name);if(args[1]===null)node.removeAttribute(name);else node.setAttribute(name,String(args[1]));return wrapper}
   if(method==='style'){if(args.length!==2)throw new Error('style(property, value) kullanımı gerekli');const key=String(args[0]).replace(/[A-Z]/g,m=>'-'+m.toLowerCase());if(!/^[a-z-]+$/.test(key))throw new Error('Geçersiz CSS özelliği');node.style.setProperty(key,String(args[1]));return wrapper}
