@@ -1,13 +1,13 @@
 {
   "name": "luma-studio",
-  "version": "0.7.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Luma Studio — cross-platform Luma language editor",
   "scripts": {
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node tests/engine.test.cjs && node tests/runtime.test.cjs",
-    "test:browser": "node tests/browser-smoke.test.cjs && node tests/studio-pro.test.cjs && node tests/stress.test.cjs",
-    "check": "node --check luma-runtime.js && node --check ide-enhancements.js && node --check studio-pro.js && node --check tests/studio-pro.test.cjs && node --check tests/engine.test.cjs && node --check tests/runtime.test.cjs && node --check tests/browser-smoke.test.cjs && node tests/check-editor-script.cjs && node tests/check-ide-enhancements.cjs",
+    "test:browser": "node tests/browser-smoke.test.cjs && node tests/studio-pro.test.cjs && node tests/stress.test.cjs && node tests/compatibility.test.cjs",
+    "check": "node --check luma-runtime.js && node --check ide-enhancements.js && node --check studio-pro.js && node --check tests/studio-pro.test.cjs && node --check tests/engine.test.cjs && node --check tests/runtime.test.cjs && node --check tests/browser-smoke.test.cjs && node tests/check-editor-script.cjs && node tests/check-ide-enhancements.cjs && node --check tests/compatibility.test.cjs",
     "start:desktop": "electron .",
     "build:desktop": "electron-builder --publish never",
     "prepare:android": "node scripts/prepare-android.cjs",
