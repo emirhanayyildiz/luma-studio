@@ -86,4 +86,5 @@ test('navigate rejects javascript URLs with whitespace and case variations', () 
     assert.throws(() => runtime.evaluate(ast.pages[0].body[0].expression, {}, {}), /Güvenli olmayan gezinme/);
   }
 });
-\nconsole.log(`Luma runtime tests passed (${checks} tests).`);
+
+console.log(`Luma runtime tests passed (${checks} tests).`);
