@@ -87,6 +87,26 @@ const path=require('node:path');
   assert.ok(await page.locator('style[id^="luma-style-StyledSite"]').count(),'page CSS should be installed');
   await page.evaluate(()=>LumaRuntime.mount('page Plain { text "No old CSS" }',window));
   assert.equal(await page.locator('style[id^="luma-style-"]').count(),0,'page styles should not leak between mounts');
-  console.log('Advanced runtime browser tests passed: CSS blocks, semantic HTML, DOM/events, modules and async/await.');
+  const errorSource=`page ErrorHandling {
+    text "waiting" [id: "caught"]
+    text "pending" [id: "finalized"]
+    fn fail() { throw "controlled failure" }
+    button "Run error test" {
+      onClick {
+        try {
+          fail()
+        } catch (reason) {
+          dom.query("#caught").text(reason)
+        } finally {
+          dom.query("#finalized").text("cleanup complete")
+        }
+      }
+    }
+  }`;
+  await page.evaluate(source=>LumaRuntime.mount(source,window),errorSource);
+  await page.getByRole('button',{name:'Run error test'}).click();
+  assert.equal(await page.locator('#caught').textContent(),'controlled failure','try/catch should expose the thrown message');
+  assert.equal(await page.locator('#finalized').textContent(),'cleanup complete','finally should always execute');
+  console.log('Advanced runtime browser tests passed: CSS blocks, semantic HTML, try/catch/finally, DOM/events, modules and async/await.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
