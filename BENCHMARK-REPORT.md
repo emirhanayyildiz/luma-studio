@@ -1,34 +1,36 @@
-# LUMA vs Vanilla HTML/CSS/JavaScript — Benchmark Report
+# LUMA Studio 1.0 — Functional compatibility and performance report
 
-**Build:** Luma Studio 0.7.0  
-**Date:** 2026-12-27  
-**Runner:** GitHub Actions, Node.js 22, headless Chromium 161.0.8219.4  
-**Method:** 3 warm-up rounds followed by 15 measured rounds; 100 DOM nodes per render; 20 updates per round. Reported values are medians.
+**Build:** Luma Studio 1.0.0  
+**Runtime:** `luma-runtime.js` is the single source of truth for the lexer, parser and compiler.  
+**IDE:** Multi-file LUMA, HTML, CSS, JavaScript and JSON editing with a lightweight syntax overlay, basic validation and isolated previews.
 
-## Results
+## Functional comparison
 
-| Metric | LUMA | Vanilla HTML/CSS/JS | Relative result |
-|---|---:|---:|---:|
-| Initial mount median | 0.600 ms | 0.200 ms | LUMA 3.0× slower |
-| Per-update median | 0.415 ms | 0.070 ms | LUMA 5.93× slower |
+The automated browser suite in `tests/compatibility.test.cjs` compares a representative LUMA UI with a native JavaScript implementation. It covers:
 
-## Correctness
+- Object and array literals, property and index reads/writes
+- User-defined functions and return values
+- Conditional branches and repeat loops
+- DOM node creation, IDs, classes and inline styles
+- Click handlers and state changes
+- Semantic DOM output before and after interaction
 
-Both implementations rendered 100 nodes and ended with the expected text, `Item 20`. The benchmark correctness assertions passed.
+The browser IDE suite in `tests/studio-pro.test.cjs` checks multi-file HTML/CSS/JS projects and local stylesheet/script inlining in the preview.
 
-## Interpretation
+**Important:** This is a focused compatibility suite, not proof that LUMA implements all JavaScript, browser APIs, CSS or HTML behavior. JavaScript module semantics, full async/await language semantics, a language server and step-through debugging are not implemented.
 
-The measured absolute times are small, but the relative gap is real. This benchmark does not prove that LUMA is faster or equivalent to native HTML/CSS/JavaScript. It indicates that the current LUMA runtime has additional work during initial mounting and especially repeated updates.
+## Performance
 
-## Next optimization targets
+The microbenchmark in `tests/compare-benchmark.cjs` measures a 100-node UI render and 20 state updates across 15 rounds after warm-up. It is supplementary to functional tests. The latest CI output should be used for current numbers; older 0.7.0 measurements are not presented as 1.0.0 results.
 
-1. Profile parser/evaluator and DOM reconciliation separately.
-2. Reduce repeated expression evaluation and temporary object allocation.
-3. Avoid unnecessary style/property writes when values have not changed.
-4. Preserve keyed DOM nodes and update only affected components.
-5. Add benchmark cases for larger trees, nested components, events, and mobile-class devices.
-6. Re-run the same browser, node count, warm-up, and round count after each optimization.
+## Known gaps
 
-## Limitations
+1. Full parser-based HTML/CSS/JS language services and semantic completion.
+2. Breakpoints, call stack, variable inspection and source maps.
+3. Complete ECMAScript features, including module syntax and asynchronous language semantics.
+4. Full browser DevTools integration.
+5. Broad real-device mobile and accessibility test coverage.
 
-This is a focused microbenchmark, not a full application benchmark. It measures one controlled rendering/update workload in headless Chromium. Results can differ on real phones, other browsers, complex layouts, network-dependent pages, and larger projects.
+## CI
+
+Run `npm test`, `npm run benchmark` and `npm run check`. The GitHub Actions run is the source of truth for the tested commit and browser results.
