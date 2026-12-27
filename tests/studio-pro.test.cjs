@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
-    page.on('pageerror', error => { throw error; });
+    page.on('pageerror', error => { console.error('PAGEERROR_STACK', error.stack); throw error; });
     await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
     await page.waitForSelector('.ide-workspace');
     assert.equal(await page.locator('#ideSyntax').count(), 1, 'syntax highlighting layer should be mounted');
