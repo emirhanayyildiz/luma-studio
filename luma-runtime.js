@@ -328,12 +328,12 @@ function executeLuma(source,targetWindow){
  render();targetWindow.LumaDebugger=ctx.debugger;
  return page.name;
 }
-function mountProject(entrySource,files,targetWindow){
+function mountProject(entrySource,files,targetWindow,entryPath='main.luma'){
  const project=files||{},loaded=new Set(),visiting=new Set(),exported=[];
  const normalize=(base,path)=>{const parts=(base?base.split('/').slice(0,-1):[]).concat(String(path).split('/'));const out=[];for(const p of parts){if(!p||p==='.')continue;if(p==='..')out.pop();else out.push(p)}return out.join('/')};
  const findFile=path=>{if(Object.prototype.hasOwnProperty.call(project,path))return project[path];const base=path.split('/').pop();if(Object.prototype.hasOwnProperty.call(project,base))return project[base];throw new Error('LUMA modülü bulunamadı: '+path)};
  const visit=(source,path)=>{const ast=compile(source);for(const item of ast.imports||[]){const resolved=normalize(path,item.path);if(visiting.has(resolved))throw new Error('Döngüsel modül bağımlılığı: '+resolved);if(loaded.has(resolved))continue;visiting.add(resolved);const moduleAst=visit(findFile(resolved),resolved);visiting.delete(resolved);loaded.add(resolved);const available=[];for(const page of moduleAst.pages)for(const statement of page.body)if(statement.exported)available.push(statement);for(const name of item.names||[]){const found=available.find(s=>s.name===name);if(!found)throw new Error(resolved+' modülünde dışa aktarılan isim yok: '+name);exported.push(found)}}return ast};
- const entry=visit(entrySource,'main.luma');const page=entry.pages[0];if(!page)throw new Error('Giriş LUMA dosyasında page bulunamadı');return executeLuma({type:'program',pages:[{...page,body:[...exported,...page.body]}]},targetWindow);
+ const entry=visit(entrySource,String(entryPath||'main.luma'));const page=entry.pages[0];if(!page)throw new Error('Giriş LUMA dosyasında page bulunamadı');return executeLuma({type:'program',pages:[{...page,body:[...exported,...page.body]}]},targetWindow);
 }
 function createState(initial={},onChange=()=>{}){if(!initial||typeof initial!=='object'||Array.isArray(initial))throw new TypeError('state başlangıcı bir nesne olmalı');const proxy=new Proxy({...initial},{set(target,key,value){const old=target[key];if(Object.is(old,value))return true;target[key]=value;onChange({key, value, old, state:proxy});return true},deleteProperty(target,key){if(!(key in target))return true;const old=target[key];delete target[key];onChange({key, value:undefined, old, state:proxy});return true}});return proxy;}
 const LumaRuntime={lex, Parser, compile, evaluate, mount:executeLuma, mountProject, createState, createDebugger, version:"1.1.0"};
