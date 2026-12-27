@@ -19,9 +19,50 @@ let completion=null,diagnosticTimer=0,previewTimer=0;
 window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data&&e.data.type==='luma-preview-ready'){window.__lumaPreviewText=e.data.text||''}});
 function log(message,kind='info'){const line=document.createElement('div');line.className=kind;line.textContent='› '+message;consoleEl.prepend(line);while(consoleEl.children.length>80)consoleEl.lastChild.remove()}
 function refreshFiles(){filesEl.replaceChildren();Object.keys(files).sort((a,b)=>a.localeCompare(b,'tr')).forEach(name=>{const b=document.createElement('button');b.className='ide-file'+(name===active?' active':'');b.textContent='◇ '+name;b.type='button';b.addEventListener('click',()=>{if(name!==active){activate(name);refreshFiles();validate()}});filesEl.append(b)})}
-function validate(){try{LumaRuntime.compile(editor.value);diagnostics.className='ide-diagnostics ok';diagnostics.textContent='✓ Sözdizimi doğru · '+editor.value.split('\n').length+' satır';return true}catch(e){diagnostics.className='ide-diagnostics error';diagnostics.textContent='Hata: '+String(e.message||e);return false}}
+function fileType(name=active){return String(name).split('.').pop().toLowerCase()}
+function validate(){
+ try{
+  const ext=fileType(),source=editor.value;
+  if(ext==='luma')LumaRuntime.compile(source);
+  else if(ext==='json')JSON.parse(source);
+  else if(ext==='js'||ext==='mjs')new Function(source);
+  else if(ext==='css'){if(typeof CSSStyleSheet!=='undefined'){const sheet=new CSSStyleSheet();sheet.replaceSync(source)}}
+  else if(ext==='html'){if(!/<html|<body|<head|<main|<div|<section|<h[1-6]|<!doctype/i.test(source))throw new Error('HTML içinde tanınan bir belge veya eleman bulunamadı')}
+  else throw new Error('Desteklenmeyen dosya türü: .'+ext);
+  diagnostics.className='ide-diagnostics ok';diagnostics.textContent='✓ '+ext.toUpperCase()+' denetimi geçti · '+source.split('\\n').length+' satır';return true;
+ }catch(e){diagnostics.className='ide-diagnostics error';diagnostics.textContent='Hata: '+String(e.message||e);return false}
+}
 function saveProject(){files[active]=editor.value;try{localStorage.setItem('luma-studio-files',JSON.stringify(files));log('Proje tarayıcıya kaydedildi.','ok');byId('status').textContent='Kaydedildi · '+active}catch(e){log('Kayıt başarısız: '+e.message,'err')}}
-async function renderPreview(){files[active]=editor.value;if(!validate()){log('Önizleme durduruldu: önce sözdizimi hatalarını düzelt.','err');return}try{const response=await fetch('./luma-runtime.js',{cache:'no-cache'});if(!response.ok)throw new Error('Runtime yüklenemedi: HTTP '+response.status);const runtime=await response.text();const source=JSON.stringify(editor.value).replace(/</g,'\\u003c');const safeRuntime=runtime.replace(/<\/script/gi,'<\\/script');frame.srcdoc='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:18px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{max-width:760px;margin:auto}</style></head><body><main id="app"></main><script>'+safeRuntime+';LumaRuntime.mount('+source+',window);window.parent.postMessage({type:"luma-preview-ready",text:document.body.innerText},"*");<\/script></body></html>';log('Önizleme yenilendi: '+active,'ok')}catch(e){log('Önizleme açılamadı: '+e.message,'err')}}
+async function renderPreview(){
+ files[active]=editor.value;
+ if(!validate()){log('Önizleme durduruldu: önce sözdizimi hatalarını düzelt.','err');return}
+ try{
+  const ext=fileType(),source=editor.value;
+  if(ext==='luma'){
+   const response=await fetch('./luma-runtime.js',{cache:'no-cache'});if(!response.ok)throw new Error('Runtime yüklenemedi: HTTP '+response.status);
+   const runtime=await response.text(),safeRuntime=runtime.replace(/<\\/script/gi,'<\\\\/script');
+   const encoded=JSON.stringify(source).replace(/</g,'\\u003c');
+   frame.srcdoc='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:18px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{max-width:760px;margin:auto}</style></head><body><main id="app"></main><script>'+safeRuntime+';LumaRuntime.mount('+encoded+',window);window.parent.postMessage({type:"luma-preview-ready",text:document.body.innerText},"*");<\\/script></body></html>';
+  }else{
+   const all=window.LumaStudioAPI.getFiles();
+   let html='';
+   if(ext==='html'){
+    html=source;
+    html=html.replace(/<link\\b[^>]*href=["']([^"']+)["'][^>]*>/gi,(tag,href)=>{const name=href.split('/').pop().split(/[?#]/)[0];return /\\.css$/i.test(name)&&all[name]!==undefined?'<style>'+all[name]+'</style>':tag});
+    html=html.replace(/<script\\b([^>]*?)src=["']([^"']+)["']([^>]*)><\\/script>/gi,(tag,before,src,after)=>{const name=src.split('/').pop().split(/[?#]/)[0];return /\\.m?js$/i.test(name)&&all[name]!==undefined?'<script>'+all[name].replace(/<\\/script/gi,'<\\\\/script')+'<\\/script>':tag});
+    if(!/<meta[^>]+name=["']viewport/i.test(html))html=html.replace(/<head([^>]*)>/i,'<head$1><meta name="viewport" content="width=device-width,initial-scale=1">');
+   }else if(ext==='css'){
+    html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px system-ui;padding:24px;background:#f5f5f7;color:#20202a}'+source+'</style></head><body><main class="demo-card"><h1>CSS Önizleme</h1><p>Stil dosyan burada uygulanıyor.</p><button>Örnek buton</button></main></body></html>';
+   }else if(ext==='js'||ext==='mjs'){
+    html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><main id="app"><h1>JavaScript Önizleme</h1><p id="result">Kod çalıştırılıyor…</p></main><script>'+source.replace(/<\\/script/gi,'<\\\\/script')+'<\\/script></body></html>';
+   }else{
+    html='<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="out"></pre><script>document.getElementById("out").textContent='+JSON.stringify(source)+'<\\/script></body></html>';
+   }
+   frame.srcdoc=html;
+  }
+  log('Önizleme yenilendi: '+active,'ok');
+ }catch(e){log('Önizleme açılamadı: '+e.message,'err')}
+}
 function schedulePreview(){clearTimeout(previewTimer);previewTimer=setTimeout(renderPreview,650)}
 function formatCode(){const lines=editor.value.replace(/\r/g,'').split('\n');let depth=0;const formatted=lines.map(raw=>{const line=raw.trim();if(!line)return '';if(/^[}\]]/.test(line))depth=Math.max(0,depth-1);const result='  '.repeat(depth)+line;if(/[\[{]\s*$/.test(line)&&!/[}\]]/.test(line.slice(-1)))depth++;return result}).join('\n');editor.value=formatted;files[active]=formatted;editor.dispatchEvent(new Event('input',{bubbles:true}));log('Girintiler düzenlendi.','ok')}
 function closeCompletion(){if(completion){completion.remove();completion=null}}
@@ -41,5 +82,6 @@ const oldActivate=window.activate; // existing tab handlers remain authoritative
 byId('tabs').addEventListener('click',()=>setTimeout(()=>{refreshFiles();validate()},0));
 byId('runBtn').addEventListener('click',()=>setTimeout(renderPreview,0));
 window.addEventListener('beforeunload',()=>{try{files[active]=editor.value;localStorage.setItem('luma-studio-files',JSON.stringify(files))}catch(e){}});
+window.LumaStudioAPI={refreshFiles,validate,renderPreview,saveProject,getFiles:()=>files,getActive:()=>active};
 refreshFiles();validate();renderPreview();
 })();
