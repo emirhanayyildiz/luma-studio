@@ -80,11 +80,44 @@ function compile(source) {
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { lex, Parser, compile };
 
+const LUMA_BRIDGES=new WeakMap();
+function makeDomBridge(node,root,doc){
+ const wrapper=Object.create(null);
+ LUMA_BRIDGES.set(wrapper,{kind:'node',node,methods:['text','attr','style','addClass','removeClass','append','remove','on'],invoke(method,args,functions){
+  if(!node||(!node.isConnected&&node!==root))throw new Error('DOM öğesi artık belgede değil');
+  if(method==='text'){if(args.length===0)return node.textContent;node.textContent=String(args[0]??'');return wrapper}
+  if(method==='attr'){if(args.length<1||args.length>2)throw new Error('attr(name[, value]) kullanımı gerekli');const name=String(args[0]);if(/^on/i.test(name)||['srcdoc','style'].includes(name.toLowerCase()))throw new Error('Bu HTML niteliğine erişim engellendi');if(args.length===1)return node.getAttribute(name);if(args[1]===null)node.removeAttribute(name);else node.setAttribute(name,String(args[1]));return wrapper}
+  if(method==='style'){if(args.length!==2)throw new Error('style(property, value) kullanımı gerekli');const key=String(args[0]).replace(/[A-Z]/g,m=>'-'+m.toLowerCase());if(!/^[a-z-]+$/.test(key))throw new Error('Geçersiz CSS özelliği');node.style.setProperty(key,String(args[1]));return wrapper}
+  if(method==='addClass'){node.classList.add(...args.map(String));return wrapper}
+  if(method==='removeClass'){node.classList.remove(...args.map(String));return wrapper}
+  if(method==='append'){for(const child of args){const b=child&&LUMA_BRIDGES.get(child);if(!b||b.kind!=='node')throw new Error('append yalnızca LUMA DOM öğesi kabul eder');node.appendChild(b.node)}return wrapper}
+  if(method==='remove'){if(node!==root)node.remove();return null}
+  if(method==='on'){if(args.length!==2)throw new Error('on(event, functionName) kullanımı gerekli');const eventName=String(args[0]),fnName=String(args[1]);if(!/^(click|input|change|submit|keydown|keyup|focus|blur|pointerdown|pointerup)$/.test(eventName))throw new Error('Desteklenmeyen DOM olayı: '+eventName);if(typeof functions[fnName]!=='function')throw new Error('Bilinmeyen olay fonksiyonu: '+fnName);node.addEventListener(eventName,event=>{const wrapped=createEventBridge(event,node,root,doc);try{functions[fnName]([wrapped])}catch(error){console.error(error)}});return wrapper}
+  throw new Error('Bilinmeyen DOM metodu: '+method)
+ }});
+ return wrapper;
+}
+function createEventBridge(event,currentTarget,root,doc){
+ const targetNode=event.target&&root.contains(event.target)?event.target:null;
+ const value=Object.create(null);value.type=event.type;value.key=event.key||'';value.value=targetNode&&('value' in targetNode)?targetNode.value:undefined;value.checked=targetNode&&('checked' in targetNode)?targetNode.checked:undefined;value.target=targetNode?makeDomBridge(targetNode,root,doc):null;
+ value.preventDefault=()=>event.preventDefault();value.stopPropagation=()=>event.stopPropagation();
+ LUMA_BRIDGES.set(value,{kind:'event',methods:['preventDefault','stopPropagation'],invoke(method,args){if(args.length)throw new Error(method+' parametre kabul etmez');return value[method]()}});
+ return value;
+}
+function createDomApi(doc,root){
+ const api=Object.create(null);
+ LUMA_BRIDGES.set(api,{kind:'api',methods:['query','queryAll','create'],invoke(method,args){
+  if(method==='query'){if(args.length!==1)throw new Error('dom.query(selector) kullanımı gerekli');const selector=String(args[0]);if(!selector||/[<>]/.test(selector))throw new Error('Geçersiz CSS seçici');const node=root.matches&&root.matches(selector)?root:root.querySelector(selector);return node?makeDomBridge(node,root,doc):null}
+  if(method==='queryAll'){if(args.length!==1)throw new Error('dom.queryAll(selector) kullanımı gerekli');const selector=String(args[0]);if(!selector||/[<>]/.test(selector))throw new Error('Geçersiz CSS seçici');return [...root.querySelectorAll(selector)].map(node=>makeDomBridge(node,root,doc))}
+  if(method==='create'){if(args.length!==1||!/^([a-z][a-z0-9-]*)$/i.test(String(args[0])))throw new Error('dom.create(tag) geçerli etiket bekliyor');const tag=String(args[0]).toLowerCase();if(['script','iframe','object','embed','style','link','meta'].includes(tag))throw new Error('Bu HTML etiketi oluşturulamaz');return makeDomBridge(doc.createElement(tag),root,doc)}
+ }});
+ return api;
+}
 const unitStyle={bg:'background',pad:'padding',radius:'borderRadius',size:'fontSize',weight:'fontWeight',width:'width',height:'height',color:'color',gap:'gap',margin:'margin',align:'alignItems',justify:'justifyContent',border:'border',display:'display',shadow:'boxShadow',opacity:'opacity',family:'fontFamily'};
 function toCssValue(key,value){if(value===null||value===undefined)return '';let v=String(value);if(key==='width'&&v==='full')return '100%';if(key==='weight'&&v==='bold')return '700';if(key==='align'){return ({center:'center',start:'flex-start',end:'flex-end',stretch:'stretch'})[v]||v}if(key==='justify')return ({center:'center',start:'flex-start',end:'flex-end',between:'space-between',around:'space-around'})[v]||v;if(['size','pad','radius','gap','margin','width','height'].includes(key)&&typeof value==='number')return value+'px';return v}
 function evaluate(node,env,functions){
  if(node.type==='literal')return node.value;
- if(node.type==='variable'){if(node.name in env)return env[node.name];if(node.name==='Math')return Math;throw new Error('Tanımsız değişken: '+node.name)}
+ if(node.type==='variable'){if(node.name in env)return env[node.name];if(node.name in functions)return functions[node.name];if(node.name==='Math')return Math;if(node.name==='Object')return Object;if(node.name==='JSON')return JSON;throw new Error('Tanımsız değişken: '+node.name)}
  if(node.type==='array')return node.items.map(item=>evaluate(item,env,functions));
  if(node.type==='object'){const value=Object.create(null);for(const entry of node.entries)value[entry.key]=evaluate(entry.value,env,functions);return value}
  if(node.type==='unary'){const v=evaluate(node.arg,env,functions);return node.op==='!'?!v:-Number(v)}
@@ -93,6 +126,8 @@ function evaluate(node,env,functions){
   if(['__proto__','prototype','constructor','caller','callee','arguments'].includes(String(key)))throw new Error('Güvenlik nedeniyle bu özellik erişime kapalı: '+key);
   if(o==null)throw new Error('Özelliğe erişilemiyor: '+key);
   if(o===Math){if(!['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign','PI','E'].includes(key))throw new Error('Math özelliğine erişim izni yok: '+key);return o[key]}
+  if(o===Object&&['keys','values','entries'].includes(key))return Object[key];
+  if(o===JSON&&['stringify','parse'].includes(key))return JSON[key];
   if((Array.isArray(o)||typeof o==='string')&&key==='length')return o.length;
   if((Array.isArray(o)||typeof o==='string')&&/^\d+$/.test(String(key)))return o[Number(key)];
   if(typeof o==='object'&&(Object.getPrototypeOf(o)===Object.prototype||Object.getPrototypeOf(o)===null)&&Object.prototype.hasOwnProperty.call(o,key))return o[key];
@@ -105,13 +140,17 @@ function evaluate(node,env,functions){
    if(['__proto__','prototype','constructor','caller','callee','arguments'].includes(String(method)))throw new Error('Güvenlik nedeniyle bu özellik erişime kapalı: '+method);
    const object=evaluate(node.callee.object,env,functions);
    const mathMethods=['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign'];
-   const arrayMethods=['includes','indexOf','join','slice','push','pop'];
+   const arrayMethods=['includes','indexOf','join','slice','push','pop','shift','unshift','concat','reverse','sort','splice','at','find','findIndex','filter','map','some','every','forEach','flat','flatMap'];
    const stringMethods=['includes','startsWith','endsWith','toUpperCase','toLowerCase','trim','slice'];
-   const allowed=object===Math?mathMethods.includes(method):Array.isArray(object)?arrayMethods.includes(method):typeof object==='string'?stringMethods.includes(method):false;
+   const bridge=object&&typeof object==='object'?LUMA_BRIDGES.get(object):null;
+   const objectMethods=object===Object?['keys','values','entries'].includes(method):object===JSON?['stringify','parse'].includes(method):false;
+   const allowed=object===Math?mathMethods.includes(method):Array.isArray(object)?arrayMethods.includes(method):typeof object==='string'?stringMethods.includes(method):objectMethods||(bridge&&bridge.methods.includes(method));
    if(!allowed)throw new Error('Yalnızca izin verilen Math, dizi ve metin fonksiyonları çağrılabilir');
    const args=node.args.map(x=>evaluate(x,env,functions));
    if(object===Math)return Math[method](...args);
-   if(Array.isArray(object)){if(method==='includes')return object.includes(...args);if(method==='indexOf')return object.indexOf(...args);if(method==='join')return object.join(...args);if(method==='slice')return object.slice(...args);if(method==='push'){object.push(...args);return object.length}if(method==='pop'){if(args.length)throw new Error('pop parametre kabul etmez');return object.pop()}}
+   if(object===Object||object===JSON)return object[method](...args);
+   if(bridge)return bridge.invoke(method,args,functions);
+   if(Array.isArray(object)){if(method==='includes')return object.includes(...args);if(method==='indexOf')return object.indexOf(...args);if(method==='join')return object.join(...args);if(method==='slice')return object.slice(...args);if(method==='push'){object.push(...args);return object.length}if(method==='pop'){if(args.length)throw new Error('pop parametre kabul etmez');return object.pop()}if(method==='shift')return object.shift();if(method==='unshift')return object.unshift(...args);if(method==='concat')return object.concat(...args);if(method==='reverse'){object.reverse();return object}if(method==='sort'){if(args.length&&typeof args[0]!=='function')throw new Error('sort karşılaştırıcısı fonksiyon olmalı');object.sort(args[0]?(a,b)=>args[0]([a,b]):undefined);return object}if(method==='splice')return object.splice(...args);if(method==='at')return object.at(...args);if(['find','findIndex','filter','map','some','every','forEach','flatMap'].includes(method)){const callback=args[0];if(typeof callback!=='function')throw new Error(method+' bir fonksiyon bekliyor');const call=(item,index)=>callback([item,index,object]);return object[method](call)}if(method==='flat')return object.flat(...args)}
    if(typeof object==='string'){if(method==='includes')return object.includes(...args);if(method==='startsWith')return object.startsWith(...args);if(method==='endsWith')return object.endsWith(...args);if(method==='toUpperCase'){if(args.length)throw new Error('toUpperCase parametre kabul etmez');return object.toUpperCase()}if(method==='toLowerCase'){if(args.length)throw new Error('toLowerCase parametre kabul etmez');return object.toLowerCase()}if(method==='trim'){if(args.length)throw new Error('trim parametre kabul etmez');return object.trim()}if(method==='slice')return object.slice(...args)}
   }
   if(node.callee.type==='variable'){
@@ -222,7 +261,7 @@ function executeLuma(source,targetWindow){
  style.textContent='body{margin:0;padding:24px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{width:100%;max-width:760px;margin:auto}.luma-error{white-space:pre-wrap;background:#351820;color:#ffd9df;padding:16px;border-radius:12px}button,input{font:inherit;padding:10px;border-radius:8px}';
  if(!doc.getElementById('luma-runtime-style')){style.id='luma-runtime-style';doc.head.appendChild(style)}
  const page=ast.pages[0];
- const env=Object.create(null),functions=Object.create(null);
+ const env=Object.create(null),functions=Object.create(null);env.dom=createDomApi(doc,root);
  const ctx={
   doc,parent:root,error:e=>{
    console.error(e);
