@@ -51,3 +51,13 @@ test('runtime blocks prototype keys in object literals and index access', () => 
   const ast = runtime.compile('page A { text ({}["constructor"]) }');
   assert.throws(() => runtime.evaluate(ast.pages[0].body[0].labelExpr, {}, {}), /özellik erişime kapalı/);
 });
+
+test('lexer treats adjacent minus as subtraction', () => {
+  const expr = runtime.compile('page A { let a = 5; let b = 2; text (a-b) }').pages[0].body[2].labelExpr;
+  assert.equal(expr.type, 'binary');
+  assert.equal(expr.op, '-');
+});
+test('lexer rejects malformed decimal literals', () => {
+  assert.throws(() => runtime.lex('page A { let n = 1.2.3 }'), /Geçersiz sayı/);
+});
+console.log(`Luma runtime tests passed (${checks} tests).`);
