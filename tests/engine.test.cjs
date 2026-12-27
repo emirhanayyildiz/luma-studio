@@ -19,3 +19,8 @@ test('engine and runtime both parse variable assignment', () => { const source='
 test('function parser rejects duplicate parameter names', () => assert.throws(()=>engine.compile('page A { fn sum(a,a) { return a } }'),/parametresi tekrar edemez/));
 test('parser rejects malformed component styles', () => assert.throws(()=>new Parser('page A { box [pad 4] {} }').parse(),/bekleniyordu/));
 console.log(`Luma engine tests passed (${checks} tests).`);
+
+test('engine compatibility entry point uses the exact runtime parser', () => {
+  const source = 'page App { let state = {items: [1, 2]}; state.items[0] = 9; text state.items[0] }';
+  assert.deepEqual(engine.compile(source), compile(source));
+});
