@@ -53,7 +53,7 @@ active = 'index.html'; activate(active); window.LumaStudioAPI.refreshFiles(); wi
     });
     const htmlState=await page.evaluate(()=>({active:window.LumaStudioAPI.getActive(),diagnostics:document.querySelector('#ideDiagnostics').textContent,className:document.querySelector('#ideDiagnostics').className}));
     assert.equal(htmlState.active,'index.html');
-    assert.equal(htmlState.className,'ide-diagnostics ok');
+    assert.equal(htmlState.className,'ide-diagnostics ok',htmlState.diagnostics);
     await page.waitForFunction(() => document.querySelector('#ideFrame')?.getAttribute('srcdoc')?.includes('Hello web'));
     const webPreview = await page.locator('#ideFrame').getAttribute('srcdoc');
     assert.match(webPreview, /Hello web/);
