@@ -26,6 +26,14 @@ const path=require('node:path');
   await page.locator('#increase').click();
   assert.equal(await page.locator('#count').textContent(),'2');
 
+  const collectionSource=`page Collections {
+    fn double(value) { return value * 2 }
+    let values = [1, 2, 3]
+    text values.map(double).join(",") [id: "mapped"]
+  }`;
+  await page.evaluate(source=>LumaRuntime.mount(source,window),collectionSource);
+  assert.equal(await page.locator('#mapped').textContent(),'2,4,6');
+
   const moduleFiles={'math.luma':'page Math { export fn double(value) { return value * 2 } }'};
   const moduleEntry='import { double } from "math.luma"; page Main { text double(21) [id: "module-result"] }';
   await page.evaluate(({entry,files})=>LumaRuntime.mountProject(entry,files,window),{entry:moduleEntry,files:moduleFiles});
