@@ -55,7 +55,7 @@ The browser IDE now supports multi-file LUMA, HTML, CSS, JavaScript, and JSON pr
 
 ### Arrays and objects
 
-Arrays support mutation and query helpers including `push`, `pop`, `shift`, `unshift`, `splice`, `slice`, `concat`, `reverse`, `sort`, `at`, `map`, `filter`, `find`, `findIndex`, `some`, `every`, `forEach`, `flat`, and `flatMap`. Callback arguments are `(item, index, array)`. Safe object helpers include `Object.keys`, `Object.values`, `Object.entries`, and JSON parse/stringify.
+Arrays support mutation and query helpers including `push`, `pop`, `shift`, `unshift`, `splice`, `slice`, `concat`, `reverse`, `sort`, `at`, `map`, `filter`, `find`, `findIndex`, `findLast`, `findLastIndex`, `some`, `every`, `forEach`, `reduce`, `reduceRight`, `flat`, `flatMap`, `fill`, and `copyWithin`. Callback arguments follow JavaScript conventions `(item, index, array)` and LUMA functions receive only their declared parameter count. Safe object helpers include `Object.keys`, `Object.values`, `Object.entries`, `Object.hasOwn`, `Object.assign`, `Object.fromEntries`, and JSON parse/stringify. Common string helpers such as `split`, `replace`, `replaceAll`, `substring`, `padStart`, and `padEnd` are also available.
 
 ### DOM and events
 
