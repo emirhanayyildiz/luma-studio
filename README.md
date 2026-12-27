@@ -1,6 +1,6 @@
-# ✨ Luma Studio (`v0.7.0`)
+# ✨ Luma Studio (`v1.0.0`)
 
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-playground.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-delta.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
 
 **Luma**, sıfır dış bağımlılıkla geliştirilmiş, bildirimsel sözdizimine sahip bir **Web UI programlama dili** ve bağımsız çalışma zamanı motorudur.
 
@@ -33,26 +33,26 @@ page Counter {
 }
 ```
 
-## Luma Studio IDE 0.7.0
+## Luma Studio IDE 1.0.0
 
-The browser IDE now includes a project explorer, multi-file tabs, syntax-colored LUMA source overlay, live isolated preview, diagnostics, command palette, find/replace, auto-indentation, local autosave, and full-project import/export. It remains a lightweight browser IDE rather than a full replacement for VS Code or browser DevTools.
+The browser IDE now supports multi-file LUMA, HTML, CSS, JavaScript, and JSON projects; per-language syntax coloring; live sandboxed previews; basic language-aware validation; project import/export; diagnostics; command palette; find/replace; auto-indentation; and local autosave. The LUMA runtime remains a focused UI language runtime, not a full JavaScript implementation or a replacement for VS Code.
 
 ### Compatibility snapshot
 
 | Capability | LUMA Studio 0.7.0 | Mature HTML/CSS/JS IDEs |
 |---|---|---|
-| LUMA syntax coloring | Included | Language-specific tooling |
+| LUMA / HTML / CSS / JS syntax coloring | Included (lightweight overlay) | Full parser-based tooling |
 | Multi-file editing | Included | Included |
 | Live preview | Included | Included |
 | Find/replace and command palette | Included | Included |
-| Syntax diagnostics | Basic parser diagnostics | Rich language servers |
-| HTML/CSS/JS editing | Export target, not full native editor modes | Full language support |
+| Syntax diagnostics | LUMA parser + basic HTML/CSS/JS checks | Language servers and full linters |
+| HTML/CSS/JS editing | Multi-file editing and preview | Full language support |
 | Breakpoint debugger | Not included | Commonly included |
 | Extensions and Git UI | Not included | Commonly included |
 
 ## Performance benchmark
 
-The current automated Chromium benchmark is documented in [BENCHMARK-REPORT.md](BENCHMARK-REPORT.md). In the 0.7.0 run, LUMA's median mount was 0.60 ms versus 0.20 ms for vanilla HTML/CSS/JS; median update time was 0.415 ms versus 0.070 ms. The correctness checks passed, but the runtime still needs optimization before claiming performance parity.
+The current semantic compatibility and performance tests are documented in [BENCHMARK-REPORT.md](BENCHMARK-REPORT.md). In the 0.7.0 run, LUMA's median mount was 0.60 ms versus 0.20 ms for vanilla HTML/CSS/JS; median update time was 0.415 ms versus 0.070 ms. The correctness checks passed, but the runtime still needs optimization before claiming performance parity.
 
 ## Web playground
 
