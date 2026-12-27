@@ -85,6 +85,8 @@ const path=require('node:path');
   assert.equal(await page.locator('h1').textContent(),'Build beyond limits');
   assert.equal(await page.locator('h1').evaluate(el=>getComputedStyle(el).color),'rgb(124, 58, 237)','LUMA CSS block should apply');
   assert.ok(await page.locator('style[id^="luma-style-StyledSite"]').count(),'page CSS should be installed');
+  await page.evaluate(()=>LumaRuntime.mount('page Plain { text "No old CSS" }',window));
+  assert.equal(await page.locator('style[id^="luma-style-"]').count(),0,'page styles should not leak between mounts');
   console.log('Advanced runtime browser tests passed: CSS blocks, semantic HTML, DOM/events, modules and async/await.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
