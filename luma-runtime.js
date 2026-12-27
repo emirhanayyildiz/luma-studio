@@ -9,15 +9,15 @@ function lex(source){
     if(source.startsWith('//',i)){while(i<source.length&&source[i]!=='\n')i++;continue}
     if(source.startsWith('/*',i)){const end=source.indexOf('*/',i+2);if(end<0)throw sourceError(source,i,'Kapatılmamış yorum');i=end+2;continue}
     const pos=i;
-    if(source.startsWith('style',i)&&!/[\\w$]/.test(source[i+5]||'')&&/\\s/.test(source[i+5]||'')){
-      let open=i+5;while(open<source.length&&/\\s/.test(source[open]))open++;
+    if(source.startsWith('style',i)&&!/[\w$]/.test(source[i+5]||'')&&/\s/.test(source[i+5]||'')){
+      let open=i+5;while(open<source.length&&/\s/.test(source[open]))open++;
       if(source[open]==='{'){
         let depth=1,j=open+1,quote='',escaped=false,comment=false,lineComment=false;
         for(;j<source.length&&depth>0;j++){
           const ch=source[j],next=source[j+1];
-          if(lineComment){if(ch==='\\n')lineComment=false;continue}
+          if(lineComment){if(ch==='\n')lineComment=false;continue}
           if(comment){if(ch==='*'&&next==='/'){comment=false;j++}continue}
-          if(quote){if(escaped){escaped=false;continue}if(ch==='\\\\'){escaped=true;continue}if(ch===quote)quote='';continue}
+          if(quote){if(escaped){escaped=false;continue}if(ch==='\\'){escaped=true;continue}if(ch===quote)quote='';continue}
           if(ch==='/'&&next==='*'){comment=true;j++;continue}
           if(ch==='/'&&next==='/'){lineComment=true;j++;continue}
           if(ch==='"'||ch==="'"){quote=ch;continue}
