@@ -320,6 +320,7 @@ function executeLuma(source,targetWindow){
  const doc=targetWindow.document;
  const root=doc.getElementById('app');
  if(!root)throw new Error('HTML içinde #app kökü bulunamadı');
+ doc.querySelectorAll('style[id^="luma-style-"]').forEach(sheet=>sheet.remove());
  root.replaceChildren();
  const style=doc.createElement('style');
  style.textContent='body{margin:0;padding:24px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{width:100%;max-width:760px;margin:auto}.luma-error{white-space:pre-wrap;background:#351820;color:#ffd9df;padding:16px;border-radius:12px}button,input{font:inherit;padding:10px;border-radius:8px}';
