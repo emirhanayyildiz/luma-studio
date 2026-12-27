@@ -50,7 +50,7 @@
   document.body.append(palette);
 
   const keywords = new Set(['page','title','box','text','button','input','image','link','form','let','const','if','else','repeat','for','in','fn','return','onClick','onInput','onSubmit','function','class','new','import','export','from','async','await','var','while','try','catch','throw','switch','case','break','continue','this','typeof','true','false','null','undefined']);
-  const builtins = new Set(['notify','navigate','log','fetchJson','Math','len','str','num','true','false','null']);
+  const builtins = new Set(['notify','navigate','log','fetchJson','Math','Object','JSON','dom','len','str','num','true','false','null']);
   function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
   function highlight(source) {
     const ext = typeof active === 'string' ? active.split('.').pop().toLowerCase() : 'luma';
@@ -58,7 +58,7 @@
     if (ext === 'html') pattern = /<!--[\s\S]*?-->|<\/?[A-Za-z][^>]*>|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
     else if (ext === 'css') pattern = /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[0-9a-fA-F]{3,8}\b|\b[\w-]+(?=\s*:)|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw)?\b/g;
     else if (ext === 'js' || ext === 'mjs') pattern = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\x60(?:\\.|[^\x60\\])*\x60|\b(?:function|class|new|return|import|export|from|async|await|const|let|var|if|else|for|while|try|catch|throw|switch|case|break|continue|this|typeof|true|false|null|undefined)\b|\b(?:console|document|window|Math|Array|Object|Promise|fetch)\b|\b\d+(?:\.\d+)?\b/g;
-    else pattern = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[\w-]+|\b(?:page|title|box|text|button|input|image|link|form|let|const|if|else|repeat|for|in|fn|return|onClick|onInput|onSubmit)\b|\b(?:notify|navigate|log|fetchJson|Math|len|str|num|true|false|null)\b|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw)?\b/g;
+    else pattern = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[\w-]+|\b(?:page|title|box|text|button|input|image|link|form|let|const|if|else|repeat|for|in|fn|return|onClick|onInput|onSubmit)\b|\b(?:notify|navigate|log|fetchJson|Math|Object|JSON|dom|map|filter|reduce|find|forEach|len|str|num|true|false|null)\b|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw)?\b/g;
     let out = '', last = 0, match;
     while ((match = pattern.exec(source))) {
       out += escapeHtml(source.slice(last, match.index));
