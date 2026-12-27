@@ -62,12 +62,13 @@ async function exportHtml(){
     if(!response.ok)throw new Error('Runtime dosyası yüklenemedi (HTTP '+response.status+')');
     const runtimeSource=await response.text();
     if(!runtimeSource.includes('LumaRuntime')||!runtimeSource.includes('function executeLuma'))throw new Error('Runtime dosyası doğrulanamadı');
+    const safeRuntime=runtimeSource.replace(/<\/script/gi,'<\\/script');
     const sourceJson=JSON.stringify(editor.value).replace(/</g,'\\u003c');
-    const pageTitle=active.replace(/\\.luma$/i,'')||'luma-page';
+    const pageTitle=active.replace(/\.luma$/i,'')||'luma-page';
     const safeTitle=pageTitle.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const output='<!doctype html>\\n<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeTitle+'</title></head><body><main id="app"></main><script>'+runtimeSource+'\\n;LumaRuntime.mount('+sourceJson+',window);<\\/script></body></html>';
+    const output='<!doctype html>\n<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeTitle+'</title></head><body><main id="app"></main><script>'+safeRuntime+'\n;LumaRuntime.mount('+sourceJson+',window);<\/script></body></html>';
     const blob=new Blob([output],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download=active.replace(/\\.luma$/i,'')+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+    a.href=url;a.download=active.replace(/\.luma$/i,'')+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
     toast('Bağımsız HTML dışa aktarıldı');$('status').textContent='Bağımsız HTML hazır · '+a.download;
   }catch(e){const detail=formatLumaError(e,editor.value);toast('HTML dışa aktarma hatası: '+detail);$('status').textContent='Hata: '+detail;}
 }
