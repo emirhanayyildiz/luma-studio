@@ -12,7 +12,7 @@ const path=require('node:path');
   const domSource=`page DomApp {
     let clicks = 0
     fn update(e) { clicks = clicks + 1; dom.query("#count").text(str(clicks)) }
-    text "0" [id: "count"]
+    text str(clicks) [id: "count"]
     button "Increase" [id: "increase"]
     dom.query("#increase").on("click", "update")
     let badge = dom.create("span")
