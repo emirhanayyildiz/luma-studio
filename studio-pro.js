@@ -43,8 +43,8 @@ async function renderPreview(){
    if(!response.ok)throw new Error('Runtime yüklenemedi: HTTP '+response.status);
    const runtime=await response.text();
    const safeRuntime=runtime.replace(/<\/script/gi,'<\\/script');
-   const encoded=JSON.stringify(source).replace(/</g,'\\u003c');
-   frame.srcdoc='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:18px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{max-width:760px;margin:auto}</style></head><body><main id="app"></main><script>'+safeRuntime+';LumaRuntime.mount('+encoded+',window);window.parent.postMessage({type:"luma-preview-ready",text:document.body.innerText},"*");<\/script></body></html>';
+   const encoded=JSON.stringify(source).replace(/</g,'\\u003c');const encodedFiles=JSON.stringify(window.LumaStudioAPI.getFiles()).replace(/</g,'\\u003c');
+   frame.srcdoc='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:18px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{max-width:760px;margin:auto}</style></head><body><main id="app"></main><script>'+safeRuntime+';LumaRuntime.mountProject('+encoded+', '+encodedFiles+', window);window.parent.postMessage({type:"luma-preview-ready",text:document.body.innerText},"*");<\/script></body></html>';
   }else{
    const all=window.LumaStudioAPI.getFiles();
    let html='';
