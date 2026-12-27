@@ -124,7 +124,7 @@ test('runtime rejects await outside async functions at evaluation time', () => {
 });
 test('runtime exposes debugger controller', () => {
   const debug=runtime.createDebugger();let paused=null;
-  debug.onPause(frame=>paused=frame);
+  debug.onBreakpoint(frame=>paused=frame);
   debug.setBreakpoints([3]);
   debug.hit({type:'assign',loc:{line:3,column:1}}, {count:1});
   assert.equal(paused.line,3);
