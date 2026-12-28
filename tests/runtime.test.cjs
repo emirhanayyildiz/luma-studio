@@ -194,10 +194,10 @@ test('arrow function parameters reject duplicates and invalid lists', () => {
   assert.throws(()=>runtime.compile('page A { text ((x + 1, y) => x) }'),/Arrow parametresi isim olmalı|Arrow parametreleri virgülle ayrılmalı/);
 });
 
-console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
+
 
 test('native JavaScript blocks are preserved as raw source', () => {
-  const source = 'page Native { script { const item = { nested: { value: "}" } }; // } comment\\n const label = `value: ${item.nested.value}`; } text "ready" }';
+  const source = 'page Native { script { const item = { nested: { value: "}" } }; /* } comment */ const label = `value: ${item.nested.value}`; } text "ready" }';
   const ast = runtime.compile(source);
   assert.equal(ast.pages[0].body[0].type, 'script');
   assert.match(ast.pages[0].body[0].code, /const item/);
@@ -206,3 +206,5 @@ test('native JavaScript blocks are preserved as raw source', () => {
 test('native JavaScript blocks reject missing closing braces', () => {
   assert.throws(() => runtime.compile('page Broken { script { const value = 1; }'), /Kapatılmamış script bloğu/);
 });
+
+console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
