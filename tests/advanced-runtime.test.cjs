@@ -134,6 +134,24 @@ const path=require('node:path');
   await page.locator('#native-run').click();
   await page.waitForFunction(()=>document.querySelector('#native-result')?.textContent==='Native 2 / 1,2,3 / 2-3');
   assert.equal(await page.locator('#native-result').textContent(),'Native 2 / 1,2,3 / 2-3');
-\n  console.log('Advanced runtime browser tests passed: CSS, DOM, modules, async/await and native JavaScript classes, destructuring, spread/rest, templates, generators, Promise and DOM events.');
+\n
+  await page.route('https://example.test/native-module.js',route=>route.fulfill({
+    status:200,
+    contentType:'text/javascript',
+    headers:{'access-control-allow-origin':'*'},
+    body:'export const multiply = (a, b) => a * b;'
+  }));
+  const nativeModuleSource = `page NativeModule {
+    text "waiting" [id: "module-result"]
+    script module {
+      import { multiply } from "https://example.test/native-module.js";
+      document.querySelector("#module-result").textContent = String(multiply(6, 7));
+    }
+  }`;
+  await page.evaluate(source=>LumaRuntime.mount(source,window),nativeModuleSource);
+  await page.waitForFunction(()=>document.querySelector('#module-result')?.textContent==='42');
+  assert.equal(await page.locator('#module-result').textContent(),'42');
+
+    console.log('Advanced runtime browser tests passed: CSS, DOM, modules, async/await and native JavaScript classes, destructuring, spread/rest, templates, generators, Promise and DOM events.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
