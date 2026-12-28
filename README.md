@@ -209,7 +209,7 @@ The runtime now supports additional modern expression operators: nullish coalesc
 
 ## Native JavaScript blocks (1.5.0)
 
-LUMA pages now support `script { ... }` blocks. The block is parsed as raw JavaScript and executed by the browser's native ECMAScript engine in the preview document after the LUMA UI has rendered. This enables current browser JavaScript syntax and semantics—including template literals, destructuring, spread/rest, classes, generators, promises, async/await, modules where supported by the host integration, and the full browser DOM/Web API surface—without reimplementing the ECMAScript language parser inside LUMA.
+LUMA pages now support `script { ... }` blocks. The block is parsed as raw JavaScript and executed by the browser's native ECMAScript engine in the preview document after the LUMA UI has rendered. This enables current browser JavaScript syntax and semantics—including template literals, destructuring, spread/rest, classes, generators, promises, async/await, dynamic imports and host-loaded modules where supported by the browser, and the full browser DOM/Web API surface—without reimplementing the ECMAScript language parser inside LUMA.
 
 ```luma
 page NativeExample {
