@@ -204,10 +204,10 @@ test('native JavaScript blocks are preserved as raw source', () => {
   assert.equal(ast.pages[0].body[1].type, 'component');
 });
 test('native JavaScript blocks reject missing closing braces', () => {
-  assert.throws(() => runtime.compile('page Broken { script { const value = 1; }'), /Kapatılmamış script bloğu/);
+  assert.throws(() => runtime.compile('page Broken { script { const value = 1;'), /Kapatılmamış script bloğu/);
 });
 
-console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
+
 
 test('native JavaScript module blocks are identified', () => {
   const ast = runtime.compile('page Native { script module { import { value } from "./value.js"; export const answer = value; } }');
@@ -215,3 +215,5 @@ test('native JavaScript module blocks are identified', () => {
   assert.equal(ast.pages[0].body[0].module, true);
   assert.match(ast.pages[0].body[0].code, /export const answer/);
 });
+
+console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
