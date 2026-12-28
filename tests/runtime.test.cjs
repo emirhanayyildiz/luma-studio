@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const runtime = require('../luma-runtime.js');
 let checks = 0;
 function test(name, fn) { fn(); checks++; console.log('✓ ' + name); }
-test('runtime exports stable API', () => { assert.equal(runtime.version,'1.3.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
+test('runtime exports stable API', () => { assert.equal(runtime.version,'1.4.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
 test('state emits set changes', () => { const events=[]; const state=runtime.createState({count:0},e=>events.push(e)); state.count=1; assert.equal(events.length,1); assert.equal(events[0].old,0); assert.equal(events[0].value,1); });
 test('state ignores identical values', () => { let n=0; const s=runtime.createState({x:1},()=>n++); s.x=1; assert.equal(n,0); });
 test('state reports deletions', () => { let event; const s=runtime.createState({x:1},e=>event=e); delete s.x; assert.equal(event.key,'x'); assert.equal(event.value,undefined); });
@@ -178,4 +178,19 @@ test('nullish coalescing short-circuits its fallback expression', () => {
   const expr = runtime.compile('page A { text (0 ?? probe()) }').pages[0].body[0].labelExpr;
   assert.equal(runtime.evaluate(expr, {}, {probe: () => { calls++; return 7; }}), 0);
   assert.equal(calls, 0);
+});
+
+test('arrow functions support single and multiple parameters', () => {
+  const single=runtime.compile('page A { text (values.map(x => x * 2).join(",")) }').pages[0].body[0].labelExpr;
+  const multiple=runtime.compile('page A { text ((a, b) => a + b) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(single,{values:[1,2,3]},{}),'2,4,6');
+  assert.equal(runtime.evaluate(multiple,{},{})([4,5]),9);
+});
+test('arrow functions preserve lexical closures', () => {
+  const expr=runtime.compile('page A { text (values.map(x => x + offset).join(",")) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(expr,{values:[1,2,3],offset:10},{}),'11,12,13');
+});
+test('arrow function parameters reject duplicates and invalid lists', () => {
+  assert.throws(()=>runtime.compile('page A { text ((x, x) => x) }'),/tekrar edemez/);
+  assert.throws(()=>runtime.compile('page A { text ((x + 1, y) => x) }'),/Arrow parametresi isim olmalı/);
 });
