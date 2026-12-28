@@ -5,9 +5,9 @@ function readRawBlock(source,open,pos,label){
   let depth=1,quote='',escaped=false,comment=false,lineComment=false;
   for(let i=open+1;i<source.length;i++){
     const ch=source[i],next=source[i+1];
-    if(lineComment){if(ch==='\\n')lineComment=false;continue}
+    if(lineComment){if(ch.charCodeAt(0)===10)lineComment=false;continue}
     if(comment){if(ch==='*'&&next==='/'){comment=false;i++}continue}
-    if(quote){if(escaped){escaped=false;continue}if(ch==='\\\\'){escaped=true;continue}if(ch===quote)quote='';continue}
+    if(quote){if(escaped){escaped=false;continue}if(ch.charCodeAt(0)===92){escaped=true;continue}if(ch===quote)quote='';continue}
     if(ch==='/'&&next==='*'){comment=true;i++;continue}
     if(ch==='/'&&next==='/'){lineComment=true;i++;continue}
     if(ch==='"'||ch==="'"||ch==='\x60'){quote=ch;continue}
@@ -24,8 +24,8 @@ function lex(source){
     if(source.startsWith('//',i)){while(i<source.length&&source[i]!=='\n')i++;continue}
     if(source.startsWith('/*',i)){const end=source.indexOf('*/',i+2);if(end<0)throw sourceError(source,i,'Kapatılmamış yorum');i=end+2;continue}
     const pos=i;
-    if(source.startsWith('script',i)&&!/[\\w$]/.test(source[i+6]||'')&&/\\s/.test(source[i+6]||'')){
-      let open=i+6;while(open<source.length&&/\\s/.test(source[open]))open++;
+    if(source.startsWith('script',i)&&!/[A-Za-z0-9_$]/.test(source[i+6]||'')&&/[ \t\r\n]/.test(source[i+6]||'')){
+      let open=i+6;while(open<source.length&&/[ \t\r\n]/.test(source[open]))open++;
       if(source[open]==='{'){const raw=readRawBlock(source,open,pos,'script');push('js',raw.code,pos);i=raw.end;continue}
     }
     if(source.startsWith('style',i)&&!/[\\w$]/.test(source[i+5]||'')&&/\\s/.test(source[i+5]||'')){
