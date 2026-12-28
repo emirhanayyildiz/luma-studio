@@ -2,17 +2,46 @@
 /* Luma Engine: tokenizer + parser + compile API. No DOM dependency. */
 function sourceError(source,pos,message){const before=source.slice(0,pos);const line=before.split('\n').length;const column=pos-(before.lastIndexOf('\n')+1)+1;const e=new SyntaxError(`${message} (satır ${line}, sütun ${column})`);e.lumaLocation={offset:pos,line,column};return e}
 function readRawBlock(source,open,pos,label){
-  let depth=1,quote='',escaped=false,comment=false,lineComment=false;
+  let depth=1,quote='',escaped=false,comment=false,lineComment=false,regexAllowed=true;
   for(let i=open+1;i<source.length;i++){
     const ch=source[i],next=source[i+1];
     if(lineComment){if(ch.charCodeAt(0)===10)lineComment=false;continue}
     if(comment){if(ch==='*'&&next==='/'){comment=false;i++}continue}
-    if(quote){if(escaped){escaped=false;continue}if(ch.charCodeAt(0)===92){escaped=true;continue}if(ch===quote)quote='';continue}
+    if(quote){
+      if(escaped){escaped=false;continue}
+      if(ch.charCodeAt(0)===92){escaped=true;continue}
+      if(ch===quote){quote='';regexAllowed=false}
+      continue;
+    }
     if(ch==='/'&&next==='*'){comment=true;i++;continue}
     if(ch==='/'&&next==='/'){lineComment=true;i++;continue}
+    if(ch==='/'&&regexAllowed){
+      let j=i+1,inClass=false,regexEscape=false;
+      for(;j<source.length;j++){
+        const rc=source[j];
+        if(regexEscape){regexEscape=false;continue}
+        if(rc.charCodeAt(0)===92){regexEscape=true;continue}
+        if(rc==='[')inClass=true;
+        else if(rc===']')inClass=false;
+        else if(rc==='/'&&!inClass)break;
+        else if(rc.charCodeAt(0)===10)break;
+      }
+      if(j<source.length&&source[j]==='/'){
+        i=j;while(/[A-Za-z]/.test(source[i+1]||''))i++;
+        regexAllowed=false;continue;
+      }
+    }
     if(ch==='"'||ch==="'"||ch==='\x60'){quote=ch;continue}
-    if(ch==='{')depth++;
-    else if(ch==='}'&&--depth===0)return {code:source.slice(open+1,i),end:i+1};
+    if(/[A-Za-z_$]/.test(ch)){
+      let j=i+1;while(j<source.length&&/[A-Za-z0-9_$]/.test(source[j]))j++;
+      const word=source.slice(i,j);
+      regexAllowed=['return','throw','case','delete','void','typeof','instanceof','in','of','yield','await','else'].includes(word);
+      i=j-1;continue;
+    }
+    if(ch==='{'){depth++;regexAllowed=true;continue}
+    if(ch==='}'){depth--;if(depth===0)return {code:source.slice(open+1,i),end:i+1};regexAllowed=false;continue}
+    if('([{,:;=!?&|+-*%^~<>'.includes(ch)){regexAllowed=true;continue}
+    if(/[0-9]/.test(ch)||ch===')'||ch===']'||ch==='.' ){regexAllowed=false;continue}
   }
   throw sourceError(source,pos,'Kapatılmamış '+label+' bloğu');
 }
