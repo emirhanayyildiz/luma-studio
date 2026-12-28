@@ -134,7 +134,7 @@ const path=require('node:path');
   await page.locator('#native-run').click();
   await page.waitForFunction(()=>document.querySelector('#native-result')?.textContent==='Native 2 / 1,2,3 / 2-3');
   assert.equal(await page.locator('#native-result').textContent(),'Native 2 / 1,2,3 / 2-3');
-\n
+
   await page.route('https://example.test/native-module.js',route=>route.fulfill({
     status:200,
     contentType:'text/javascript',
