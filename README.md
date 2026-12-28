@@ -1,4 +1,4 @@
-# ✨ Luma Studio (`v1.3.0`)
+# ✨ Luma Studio (`v1.4.0`)
 
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-delta.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
 
@@ -200,8 +200,8 @@ npm run test:unit
 MIT. See [LICENSE](LICENSE).
 
 
-## Modern JavaScript expression support (1.3.0)
+## Modern JavaScript expression support (1.4.0)
 
 The runtime now supports additional modern expression operators: nullish coalescing (`??`), exponentiation (`**`, right-associative), conditional expressions (`test ? yes : no`), optional member access (`value?.property`), and optional method calls (`value?.method()`). These features are covered by runtime smoke tests.
 
-**Compatibility boundary:** This is an incremental expansion, not full ECMAScript compatibility. Arrow functions, template literals, destructuring, spread/rest, classes, generators, the complete Promise API, and full browser Web APIs are not yet implemented. LUMA 1.3.0 must not be described as a JavaScript replacement.
+**Compatibility boundary:** This is an incremental expansion, not full ECMAScript compatibility. Arrow function expressions (single and parenthesized parameters) are supported. Template literals, destructuring, spread/rest, classes, generators, the complete Promise API, and full browser Web APIs remain outside the current compatibility scope. LUMA 1.4.0 must not be described as a JavaScript replacement.
