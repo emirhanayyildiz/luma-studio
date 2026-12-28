@@ -55,7 +55,12 @@ function lex(source){
     const pos=i;
     if(source.startsWith('script',i)&&!/[A-Za-z0-9_$]/.test(source[i+6]||'')&&/[ \t\r\n]/.test(source[i+6]||'')){
       let open=i+6;while(open<source.length&&/[ \t\r\n]/.test(source[open]))open++;
-      if(source[open]==='{'){const raw=readRawBlock(source,open,pos,'script');push('js',raw.code,pos);i=raw.end;continue}
+      let tokenType='js';
+      if(source.startsWith('module',open)&&!/[A-Za-z0-9_$]/.test(source[open+6]||'')){
+        open+=6;while(open<source.length&&/[ \t\r\n]/.test(source[open]))open++;
+        tokenType='js-module';
+      }
+      if(source[open]==='{'){const raw=readRawBlock(source,open,pos,'script');push(tokenType,raw.code,pos);i=raw.end;continue}
     }
     if(source.startsWith('style',i)&&!/[A-Za-z0-9_$]/.test(source[i+5]||'')&&/[ \t\r\n]/.test(source[i+5]||'')){
       let open=i+5;while(open<source.length&&/\s/.test(source[open]))open++;
@@ -96,7 +101,7 @@ class Parser{
  statement(){const token=this.t[this.i]||{pos:this.source.length};const node=this._statement();if(node&&typeof node==='object'&&!node.loc){const before=this.source.slice(0,token.pos);node.loc={offset:token.pos,line:before.split('\n').length,column:token.pos-(before.lastIndexOf('\n')+1)+1};}return node}
  _statement(){
   if(this.t[this.i].type==='css'){const css=this.next();return {type:'style',css:css.value}}
-  if(this.t[this.i].type==='js'){const js=this.next();return {type:'script',code:js.value}}
+  if(this.t[this.i].type==='js'||this.t[this.i].type==='js-module'){const js=this.next();return {type:'script',code:js.value,module:js.type==='js-module'}}
   if(this.peek('export')){this.next();const exported=this._statement();if(!['fn','declare'].includes(exported.type))throw this.err('Yalnızca fn, let veya const dışa aktarılabilir');exported.exported=true;return exported}
   if(this.peek('title')){this.next();this.need(':');return {type:'title',value:this.expr()}}
   if(['box','text','button','input','image','link','form','div','p','a','img','audio','track','fieldset','legend','datalist','optgroup','output','canvas','header','nav','main','section','article','aside','footer','h1','h2','h3','h4','h5','h6','span','strong','em','small','ul','ol','li','label','textarea','select','option','hr','br','table','thead','tbody','tr','th','td','details','summary','figure','figcaption','address','blockquote','code','pre','kbd','mark','sub','sup','dl','dt','dd','caption','colgroup','col','progress','meter','time','picture','video','source'].some(x=>this.peek(x)))return this.component();
@@ -432,6 +437,7 @@ function executeLuma(source,targetWindow){
  for(const block of page.body.filter(statement=>statement.type==='script')){
   const script=doc.createElement('script');
   script.setAttribute('data-luma-generated','');
+  if(block.module)script.type='module';
   script.textContent=block.code+String.fromCharCode(10)+'//# sourceURL=luma-'+String(page.name).replace(/[^a-z0-9_-]/gi,'-')+'.js';
   doc.body.appendChild(script);
  }
