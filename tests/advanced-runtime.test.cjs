@@ -107,6 +107,33 @@ const path=require('node:path');
   await page.getByRole('button',{name:'Run error test'}).click();
   assert.equal(await page.locator('#caught').textContent(),'controlled failure','try/catch should expose the thrown message');
   assert.equal(await page.locator('#finalized').textContent(),'cleanup complete','finally should always execute');
-  console.log('Advanced runtime browser tests passed: CSS blocks, semantic HTML, try/catch/finally, DOM/events, modules and async/await.');
+
+  const nativeJsSource = `page NativeJavaScript {
+    text "pending" [id: "native-result"]
+    button "Run native JS" [id: "native-run"]
+    script {
+      const values = [1, 2, 3];
+      const [first, ...rest] = values;
+      class Counter {
+        constructor(value) { this.value = value; }
+        increment() { return this.value + 1; }
+      }
+      function* sequence() { yield first; yield ...rest; }
+      const generated = [...sequence()].join(",");
+      const message = \`Native ${new Counter(first).increment()} / ${generated} / ${rest.join("-")}\`;
+      const run = async () => {
+        const result = await Promise.resolve({ message });
+        const { message: output } = result;
+        document.querySelector("#native-result").textContent = output;
+      };
+      document.querySelector("#native-run").addEventListener("click", run);
+    }
+  }`;
+  await page.evaluate(source=>LumaRuntime.mount(source,window),nativeJsSource);
+  assert.equal(await page.locator('#native-result').textContent(),'pending');
+  await page.locator('#native-run').click();
+  await page.waitForFunction(()=>document.querySelector('#native-result')?.textContent==='Native 2 / 1,2,3 / 2-3');
+  assert.equal(await page.locator('#native-result').textContent(),'Native 2 / 1,2,3 / 2-3');
+\n  console.log('Advanced runtime browser tests passed: CSS, DOM, modules, async/await and native JavaScript classes, destructuring, spread/rest, templates, generators, Promise and DOM events.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
