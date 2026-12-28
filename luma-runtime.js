@@ -165,7 +165,7 @@ function evaluate(node,env,functions){
   if(node.callee.type==='member'){
    const method=node.callee.property;
    if(['__proto__','prototype','constructor','caller','callee','arguments'].includes(String(method)))throw new Error('Güvenlik nedeniyle bu özellik erişime kapalı: '+method);
-   const object=evaluate(node.callee.object,env,functions);
+   const object=evaluate(node.callee.object,env,functions);if(object==null&&(node.optional||node.callee.optional))return undefined;
    const mathMethods=['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign'];
    const arrayMethods=['includes','indexOf','lastIndexOf','join','slice','push','pop','shift','unshift','concat','reverse','sort','splice','at','find','findIndex','findLast','findLastIndex','filter','map','some','every','forEach','reduce','reduceRight','flat','flatMap','fill','copyWithin'];
    const stringMethods=['includes','startsWith','endsWith','indexOf','lastIndexOf','toUpperCase','toLowerCase','trim','trimStart','trimEnd','slice','substring','charAt','split','replace','replaceAll','repeat','padStart','padEnd'];
