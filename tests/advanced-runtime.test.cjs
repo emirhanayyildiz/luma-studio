@@ -120,7 +120,7 @@ const path=require('node:path');
       }
       function* sequence() { yield first; for (const item of rest) yield item; }
       const generated = [...sequence()].join(",");
-      const message = \`Native ${new Counter(first).increment()} / ${generated} / ${rest.join("-")}\`;
+      const message = \`Native \${new Counter(first).increment()} / \${generated} / \${rest.join("-")}\`;
       const run = async () => {
         const result = await Promise.resolve({ message });
         const { message: output } = result;
