@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const runtime = require('../luma-runtime.js');
 let checks = 0;
 function test(name, fn) { fn(); checks++; console.log('✓ ' + name); }
-test('runtime exports stable API', () => { assert.equal(runtime.version,'1.2.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
+test('runtime exports stable API', () => { assert.equal(runtime.version,'1.5.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
 test('state emits set changes', () => { const events=[]; const state=runtime.createState({count:0},e=>events.push(e)); state.count=1; assert.equal(events.length,1); assert.equal(events[0].old,0); assert.equal(events[0].value,1); });
 test('state ignores identical values', () => { let n=0; const s=runtime.createState({x:1},()=>n++); s.x=1; assert.equal(n,0); });
 test('state reports deletions', () => { let event; const s=runtime.createState({x:1},e=>event=e); delete s.x; assert.equal(event.key,'x'); assert.equal(event.value,undefined); });
@@ -154,6 +154,66 @@ test('runtime exposes debugger controller', () => {
   debug.hit({type:'assign',loc:{line:3,column:1}}, {count:1});
   assert.equal(paused.line,3);
   assert.equal(debug.getTrace().length,1);
+});
+
+
+test('modern operators: nullish coalescing, exponentiation and ternary', () => {
+  const expr = source => runtime.compile('page A { text (' + source + ') }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(expr('null ?? "fallback"'), {}, {}), 'fallback');
+  assert.equal(runtime.evaluate(expr('0 ?? 9'), {}, {}), 0);
+  assert.equal(runtime.evaluate(expr('2 ** 3 ** 2'), {}, {}), 512);
+  assert.equal(runtime.evaluate(expr('5 > 3 ? "yes" : "no"'), {}, {}), 'yes');
+});
+test('optional member and optional method calls short-circuit nullish values', () => {
+  const member = runtime.compile('page A { text (profile?.name) }').pages[0].body[0].labelExpr;
+  const method = runtime.compile('page A { text (profile?.toUpperCase()) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(member, {profile:null}, {}), undefined);
+  assert.equal(runtime.evaluate(method, {profile:null}, {}), undefined);
+  assert.equal(runtime.evaluate(method, {profile:'luma'}, {}), 'LUMA');
+});
+
+test('nullish coalescing short-circuits its fallback expression', () => {
+  let calls = 0;
+  const expr = runtime.compile('page A { text (0 ?? probe()) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(expr, {}, {probe: () => { calls++; return 7; }}), 0);
+  assert.equal(calls, 0);
+});
+
+test('arrow functions support single and multiple parameters', () => {
+  const single=runtime.compile('page A { text (values.map(x => x * 2).join(",")) }').pages[0].body[0].labelExpr;
+  const multiple=runtime.compile('page A { text ((a, b) => a + b) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(single,{values:[1,2,3]},{}),'2,4,6');
+  assert.equal(runtime.evaluate(multiple,{},{})([4,5]),9);
+});
+test('arrow functions preserve lexical closures', () => {
+  const expr=runtime.compile('page A { text (values.map(x => x + offset).join(",")) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(expr,{values:[1,2,3],offset:10},{}),'11,12,13');
+});
+test('arrow function parameters reject duplicates and invalid lists', () => {
+  assert.throws(()=>runtime.compile('page A { text ((x, x) => x) }'),/tekrar edemez/);
+  assert.throws(()=>runtime.compile('page A { text ((x + 1, y) => x) }'),/Arrow parametresi isim olmalı|Arrow parametreleri virgülle ayrılmalı/);
+});
+
+
+
+test('native JavaScript blocks are preserved as raw source', () => {
+  const source = 'page Native { script { const item = { nested: { value: "}" } }; /* } comment */ const closing = /}/; const label = `value: ${item.nested.value}`; } text "ready" }';
+  const ast = runtime.compile(source);
+  assert.equal(ast.pages[0].body[0].type, 'script');
+  assert.match(ast.pages[0].body[0].code, /const item/);
+  assert.equal(ast.pages[0].body[1].type, 'component');
+});
+test('native JavaScript blocks reject missing closing braces', () => {
+  assert.throws(() => runtime.compile('page Broken { script { const value = 1;'), /Kapatılmamış script bloğu/);
+});
+
+
+
+test('native JavaScript module blocks are identified', () => {
+  const ast = runtime.compile('page Native { script module { import { value } from "./value.js"; export const answer = value; } }');
+  assert.equal(ast.pages[0].body[0].type, 'script');
+  assert.equal(ast.pages[0].body[0].module, true);
+  assert.match(ast.pages[0].body[0].code, /export const answer/);
 });
 
 console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);

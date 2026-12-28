@@ -1,6 +1,50 @@
 /* Luma standalone runtime. Generated pages need no Luma Studio. */
 /* Luma Engine: tokenizer + parser + compile API. No DOM dependency. */
 function sourceError(source,pos,message){const before=source.slice(0,pos);const line=before.split('\n').length;const column=pos-(before.lastIndexOf('\n')+1)+1;const e=new SyntaxError(`${message} (satır ${line}, sütun ${column})`);e.lumaLocation={offset:pos,line,column};return e}
+function readRawBlock(source,open,pos,label){
+  let depth=1,quote='',escaped=false,comment=false,lineComment=false,regexAllowed=true;
+  for(let i=open+1;i<source.length;i++){
+    const ch=source[i],next=source[i+1];
+    if(lineComment){if(ch.charCodeAt(0)===10)lineComment=false;continue}
+    if(comment){if(ch==='*'&&next==='/'){comment=false;i++}continue}
+    if(quote){
+      if(escaped){escaped=false;continue}
+      if(ch.charCodeAt(0)===92){escaped=true;continue}
+      if(ch===quote){quote='';regexAllowed=false}
+      continue;
+    }
+    if(ch==='/'&&next==='*'){comment=true;i++;continue}
+    if(ch==='/'&&next==='/'){lineComment=true;i++;continue}
+    if(ch==='/'&&regexAllowed){
+      let j=i+1,inClass=false,regexEscape=false;
+      for(;j<source.length;j++){
+        const rc=source[j];
+        if(regexEscape){regexEscape=false;continue}
+        if(rc.charCodeAt(0)===92){regexEscape=true;continue}
+        if(rc==='[')inClass=true;
+        else if(rc===']')inClass=false;
+        else if(rc==='/'&&!inClass)break;
+        else if(rc.charCodeAt(0)===10)break;
+      }
+      if(j<source.length&&source[j]==='/'){
+        i=j;while(/[A-Za-z]/.test(source[i+1]||''))i++;
+        regexAllowed=false;continue;
+      }
+    }
+    if(ch==='"'||ch==="'"||ch==='\x60'){quote=ch;continue}
+    if(/[A-Za-z_$]/.test(ch)){
+      let j=i+1;while(j<source.length&&/[A-Za-z0-9_$]/.test(source[j]))j++;
+      const word=source.slice(i,j);
+      regexAllowed=['return','throw','case','delete','void','typeof','instanceof','in','of','yield','await','else'].includes(word);
+      i=j-1;continue;
+    }
+    if(ch==='{'){depth++;regexAllowed=true;continue}
+    if(ch==='}'){depth--;if(depth===0)return {code:source.slice(open+1,i),end:i+1};regexAllowed=false;continue}
+    if('([{,:;=!?&|+-*%^~<>'.includes(ch)){regexAllowed=true;continue}
+    if(/[0-9]/.test(ch)||ch===')'||ch===']'||ch==='.' ){regexAllowed=false;continue}
+  }
+  throw sourceError(source,pos,'Kapatılmamış '+label+' bloğu');
+}
 function lex(source){
   const out=[];let i=0;
   const push=(type,value,pos)=>out.push({type,value,pos});
@@ -9,7 +53,16 @@ function lex(source){
     if(source.startsWith('//',i)){while(i<source.length&&source[i]!=='\n')i++;continue}
     if(source.startsWith('/*',i)){const end=source.indexOf('*/',i+2);if(end<0)throw sourceError(source,i,'Kapatılmamış yorum');i=end+2;continue}
     const pos=i;
-    if(source.startsWith('style',i)&&!/[\w$]/.test(source[i+5]||'')&&/\s/.test(source[i+5]||'')){
+    if(source.startsWith('script',i)&&!/[A-Za-z0-9_$]/.test(source[i+6]||'')&&/[ \t\r\n]/.test(source[i+6]||'')){
+      let open=i+6;while(open<source.length&&/[ \t\r\n]/.test(source[open]))open++;
+      let tokenType='js';
+      if(source.startsWith('module',open)&&!/[A-Za-z0-9_$]/.test(source[open+6]||'')){
+        open+=6;while(open<source.length&&/[ \t\r\n]/.test(source[open]))open++;
+        tokenType='js-module';
+      }
+      if(source[open]==='{'){const raw=readRawBlock(source,open,pos,'script');push(tokenType,raw.code,pos);i=raw.end;continue}
+    }
+    if(source.startsWith('style',i)&&!/[A-Za-z0-9_$]/.test(source[i+5]||'')&&/[ \t\r\n]/.test(source[i+5]||'')){
       let open=i+5;while(open<source.length&&/\s/.test(source[open]))open++;
       if(source[open]==='{'){
         let depth=1,j=open+1,quote='',escaped=false,comment=false,lineComment=false;
@@ -29,10 +82,10 @@ function lex(source){
     }
     if(c==='"'||c==="'"){const q=c;i++;let s='';while(i<source.length&&source[i]!==q){if(source[i]==='\\'){i++;if(i>=source.length)break;const e=source[i++];s+=e==='n'?'\n':e==='t'?'\t':e==='r'?'\r':e}else{s+=source[i++]}}if(source[i]!==q)throw sourceError(source,pos,'Kapatılmamış metin');i++;push('string',s,pos);continue}
     if(c==='#'){i++;let s='';while(i<source.length&&/[\w-]/.test(source[i]))s+=source[i++];if(!s)throw sourceError(source,pos,'Geçersiz # ifadesi');push('hash','#'+s,pos);continue}
-    const op=['===','!==','==','!=','<=','>=','&&','||','=>'].find(x=>source.startsWith(x,i));if(op){push('op',op,pos);i+=op.length;continue}
+    const op=['===','!==','...','?.','??','**','==','!=','<=','>=','&&','||','=>'].find(x=>source.startsWith(x,i));if(op){push('op',op,pos);i+=op.length;continue}
     if(/[0-9]/.test(c)){let s='';while(i<source.length&&/[0-9.]/.test(source[i]))s+=source[i++];while(i<source.length&&/[a-zA-Z%]/.test(source[i]))s+=source[i++];if(!/^\d+(?:\.\d+)?(?:[a-zA-Z%]+)?$/.test(s))throw sourceError(source,pos,'Geçersiz sayı: '+s);push('number',s,pos);continue}
     if(/[A-Za-z_$]/.test(c)){let s='';while(i<source.length&&/[\w$]/.test(source[i]))s+=source[i++];push('id',s,pos);continue}
-    if('{}[](),:.;+-*/%!=<>'.includes(c)){push('op',c,pos);i++;continue}
+    if('{}[](),:.;+-*/%!=<>?'.includes(c)){push('op',c,pos);i++;continue}
     throw sourceError(source,i,'Beklenmeyen karakter: '+c);
   }
   out.push({type:'eof',value:'<son>',pos:i});return out;
@@ -48,6 +101,7 @@ class Parser{
  statement(){const token=this.t[this.i]||{pos:this.source.length};const node=this._statement();if(node&&typeof node==='object'&&!node.loc){const before=this.source.slice(0,token.pos);node.loc={offset:token.pos,line:before.split('\n').length,column:token.pos-(before.lastIndexOf('\n')+1)+1};}return node}
  _statement(){
   if(this.t[this.i].type==='css'){const css=this.next();return {type:'style',css:css.value}}
+  if(this.t[this.i].type==='js'||this.t[this.i].type==='js-module'){const js=this.next();return {type:'script',code:js.value,module:js.type==='js-module'}}
   if(this.peek('export')){this.next();const exported=this._statement();if(!['fn','declare'].includes(exported.type))throw this.err('Yalnızca fn, let veya const dışa aktarılabilir');exported.exported=true;return exported}
   if(this.peek('title')){this.next();this.need(':');return {type:'title',value:this.expr()}}
   if(['box','text','button','input','image','link','form','div','p','a','img','audio','track','fieldset','legend','datalist','optgroup','output','canvas','header','nav','main','section','article','aside','footer','h1','h2','h3','h4','h5','h6','span','strong','em','small','ul','ol','li','label','textarea','select','option','hr','br','table','thead','tbody','tr','th','td','details','summary','figure','figcaption','address','blockquote','code','pre','kbd','mark','sub','sup','dl','dt','dd','caption','colgroup','col','progress','meter','time','picture','video','source'].some(x=>this.peek(x)))return this.component();
@@ -74,7 +128,17 @@ class Parser{
   else if(t.value==='true'||t.value==='false'||t.value==='null')left={type:'literal',value:t.value==='true'?true:t.value==='false'?false:null};
   else if(t.value==='!'||t.value==='-')left={type:'unary',op:t.value,arg:this.expr(7)};
   else if(t.value==='await')left={type:'await',arg:this.expr(7)};
-  else if(t.value==='('){left=this.expr();this.need(')')}
+  else if(t.value==='('){
+    let close=this.i,depth=1;
+    while(close<this.t.length&&depth){if(this.t[close].value==='(')depth++;else if(this.t[close].value===')')depth--;close++}
+    const isArrow=depth===0&&this.t[close]&&this.t[close].value==='=>';
+    if(isArrow){
+      const params=[];let j=this.i;
+      while(j<close-1){const token=this.t[j];if(token.type!=='id')throw this.err('Arrow parametresi isim olmalı');params.push(token.value);j++;if(j<close-1){if(this.t[j].value!==',')throw this.err('Arrow parametreleri virgülle ayrılmalı');j++}}
+      if(new Set(params).size!==params.length)throw this.err('Arrow parametresi tekrar edemez');
+      this.i=close;left={type:'arrowParams',params};
+    }else{left=this.expr();this.need(')')}
+  }
   else if(t.value==='['){const items=[];while(!this.peek(']')){items.push(this.expr());if(!this.peek(','))break;this.next()}this.need(']');left={type:'array',items}}
   else if(t.value==='{'){const entries=[];while(!this.peek('}')){const key=this.next();if(!['id','string','number'].includes(key.type))throw this.err('Nesne anahtarı bekleniyordu');if(['__proto__','prototype','constructor'].includes(String(key.value)))throw this.err('Güvenli olmayan nesne anahtarı');this.need(':');entries.push({key:String(key.value),value:this.expr()});if(!this.peek(','))break;this.next()}this.need('}');left={type:'object',entries}}
   else if(t.type==='id')left={type:'variable',name:t.value};
@@ -82,13 +146,15 @@ class Parser{
   while(true){
    const op=this.t[this.i].value;
    if(op==='['&&min===0&&this.t[this.i+1]&&(this.t[this.i+1].type==='id'||this.t[this.i+1].type==='string'||this.t[this.i+1].type==='number')&&this.t[this.i+2]?.value===':')break;
-   const prec={'||':1,'&&':2,'==':3,'===':3,'!=':3,'!==':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6,'.':8,'[':9,'(':10}[op]||0;
+   const prec={'??':1,'||':1,'?':1,'&&':2,'==':3,'===':3,'!=':3,'!==':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6,'**':7,'.':8,'?.':8,'[':9,'(':10,'=>':0.5}[op]||0;
    if(prec<=min)break;
    this.next();
    if(op==='('){const args=[];while(!this.peek(')')){args.push(this.expr());if(!this.peek(','))break;this.next()}this.need(')');left={type:'call',callee:left,args};continue}
    if(op==='['){const index=this.expr();this.need(']');left={type:'index',object:left,index};continue}
-   if(op==='.'){left={type:'member',object:left,property:this.id()};continue}
-   const right=this.expr(prec);left={type:'binary',op,left,right};
+   if(op==='.'||op==='?.'){if(op==='?.'&&this.peek('(')){this.next();const args=[];while(!this.peek(')')){args.push(this.expr());if(!this.peek(','))break;this.next()}this.need(')');left={type:'call',callee:left,args,optional:true};continue}left={type:'member',object:left,property:this.id(),optional:op==='?.'};continue}
+   if(op==='?'){const yes=this.expr();this.need(':');const no=this.expr(prec-1);left={type:'conditional',test:left,yes,no};continue}
+   if(op==='=>'){const params=left.type==='arrowParams'?left.params:left.type==='variable'?[left.name]:null;if(!params)throw this.err('Arrow fonksiyonu parametre listesi bekliyor');const body=this.expr(0);left={type:'arrow',params,body};continue}
+   const right=this.expr(op==='**'?prec-1:prec);left={type:'binary',op,left,right};
   }
   return left;
  }
@@ -144,10 +210,16 @@ function evaluate(node,env,functions){
  if(node.type==='literal')return node.value;
  if(node.type==='variable'){if(node.name in env)return env[node.name];if(node.name in functions)return functions[node.name];if(node.name==='Math')return Math;if(node.name==='Object')return Object;if(node.name==='JSON')return JSON;throw new Error('Tanımsız değişken: '+node.name)}
  if(node.type==='array')return node.items.map(item=>evaluate(item,env,functions));
+ if(node.type==='arrow'){
+  const capturedEnv=env,capturedFunctions=functions;
+  const fn=(args)=>{const local=Object.create(capturedEnv);node.params.forEach((name,index)=>{local[name]=args[index]});return evaluate(node.body,local,capturedFunctions)};
+  fn.__lumaArity=node.params.length;return fn;
+ }
  if(node.type==='object'){const value=Object.create(null);for(const entry of node.entries)value[entry.key]=evaluate(entry.value,env,functions);return value}
  if(node.type==='unary'){const v=evaluate(node.arg,env,functions);return node.op==='!'?!v:-Number(v)}
+ if(node.type==='conditional')return evaluate(node.test,env,functions)?evaluate(node.yes,env,functions):evaluate(node.no,env,functions);
  if(node.type==='member'||node.type==='index'){
-  const o=evaluate(node.object,env,functions),key=node.type==='member'?node.property:evaluate(node.index,env,functions);
+  const o=evaluate(node.object,env,functions);if(o==null&&node.optional)return undefined;if(o==null)throw new Error('Özelliğe erişilemiyor');const key=node.type==='member'?node.property:evaluate(node.index,env,functions);
   if(['__proto__','prototype','constructor','caller','callee','arguments'].includes(String(key)))throw new Error('Güvenlik nedeniyle bu özellik erişime kapalı: '+key);
   if(o==null)throw new Error('Özelliğe erişilemiyor: '+key);
   if(o===Math){if(!['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign','PI','E'].includes(key))throw new Error('Math özelliğine erişim izni yok: '+key);return o[key]}
@@ -159,12 +231,12 @@ function evaluate(node,env,functions){
   if(typeof o==='object'&&(Object.getPrototypeOf(o)===Object.prototype||Object.getPrototypeOf(o)===null)&&Object.prototype.hasOwnProperty.call(o,key))return o[key];
   throw new Error('Bu nesnenin özelliklerine erişim desteklenmiyor: '+key);
  }
- if(node.type==='binary'){const a=evaluate(node.left,env,functions);if(node.op==='&&')return a&&evaluate(node.right,env,functions);if(node.op==='||')return a||evaluate(node.right,env,functions);const b=evaluate(node.right,env,functions);switch(node.op){case '+':return typeof a==='string'||typeof b==='string'?String(a)+String(b):Number(a)+Number(b);case '-':return Number(a)-Number(b);case '*':return Number(a)*Number(b);case '/':return Number(a)/Number(b);case '%':return Number(a)%Number(b);case '==':case '===':return a===b;case '!=':case '!==':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b}}
+ if(node.type==='binary'){const a=evaluate(node.left,env,functions);if(node.op==='&&')return a&&evaluate(node.right,env,functions);if(node.op==='||')return a||evaluate(node.right,env,functions);if(node.op==='??')return a??evaluate(node.right,env,functions);const b=evaluate(node.right,env,functions);switch(node.op){case '+':return typeof a==='string'||typeof b==='string'?String(a)+String(b):Number(a)+Number(b);case '**':return Number(a)**Number(b);case '??':return a??b;case '-':return Number(a)-Number(b);case '*':return Number(a)*Number(b);case '/':return Number(a)/Number(b);case '%':return Number(a)%Number(b);case '==':case '===':return a===b;case '!=':case '!==':return a!==b;case '<':return a<b;case '>':return a>b;case '<=':return a<=b;case '>=':return a>=b}}
  if(node.type==='call'){
   if(node.callee.type==='member'){
    const method=node.callee.property;
    if(['__proto__','prototype','constructor','caller','callee','arguments'].includes(String(method)))throw new Error('Güvenlik nedeniyle bu özellik erişime kapalı: '+method);
-   const object=evaluate(node.callee.object,env,functions);
+   const object=evaluate(node.callee.object,env,functions);if(object==null&&(node.optional||node.callee.optional))return undefined;
    const mathMethods=['abs','ceil','floor','round','max','min','pow','sqrt','trunc','sign'];
    const arrayMethods=['includes','indexOf','lastIndexOf','join','slice','push','pop','shift','unshift','concat','reverse','sort','splice','at','find','findIndex','findLast','findLastIndex','filter','map','some','every','forEach','reduce','reduceRight','flat','flatMap','fill','copyWithin'];
    const stringMethods=['includes','startsWith','endsWith','indexOf','lastIndexOf','toUpperCase','toLowerCase','trim','trimStart','trimEnd','slice','substring','charAt','split','replace','replaceAll','repeat','padStart','padEnd'];
@@ -201,7 +273,8 @@ function evaluate(node,env,functions){
 async function evaluateAsync(node,env,functions){
  if(node.type==='await')return await evaluateAsync(node.arg,env,functions);
  if(node.type==='unary'){const value=await evaluateAsync(node.arg,env,functions);return node.op==='!'?!value:-Number(value)}
- if(node.type==='binary'){const left=await evaluateAsync(node.left,env,functions);if(node.op==='&&')return left&&await evaluateAsync(node.right,env,functions);if(node.op==='||')return left||await evaluateAsync(node.right,env,functions);const right=await evaluateAsync(node.right,env,functions);return evaluate({type:'binary',op:node.op,left:{type:'literal',value:left},right:{type:'literal',value:right}},env,functions)}
+ if(node.type==='conditional'){const test=await evaluateAsync(node.test,env,functions);return test?evaluateAsync(node.yes,env,functions):evaluateAsync(node.no,env,functions)}
+ if(node.type==='binary'){const left=await evaluateAsync(node.left,env,functions);if(node.op==='&&')return left&&await evaluateAsync(node.right,env,functions);if(node.op==='||')return left||await evaluateAsync(node.right,env,functions);if(node.op==='??')return left??await evaluateAsync(node.right,env,functions);const right=await evaluateAsync(node.right,env,functions);return evaluate({type:'binary',op:node.op,left:{type:'literal',value:left},right:{type:'literal',value:right}},env,functions)}
  if(node.type==='array'){const values=[];for(const item of node.items)values.push(await evaluateAsync(item,env,functions));return values}
  if(node.type==='object'){const value=Object.create(null);for(const entry of node.entries)value[entry.key]=await evaluateAsync(entry.value,env,functions);return value}
  if(node.type==='call'&&node.callee.type==='variable'){const name=node.callee.name;const args=[];for(const arg of node.args)args.push(await evaluateAsync(arg,env,functions));if(name==='fetchJson'){const response=await fetch(String(args[0]));if(!response.ok)throw new Error('HTTP '+response.status);return response.json()}if(typeof functions[name]==='function')return functions[name](args);if(name==='log'){console.log(...args);return}if(name==='len')return args[0]?.length??0;if(name==='str')return String(args[0]);if(name==='num')return Number(args[0]);throw new Error('Bilinmeyen fonksiyon: '+name)}
@@ -229,7 +302,7 @@ function createDebugger(){
  return {setBreakpoints(lines){breakpoints.clear();for(const line of lines||[])if(Number.isInteger(Number(line))&&Number(line)>0)breakpoints.add(Number(line));},addBreakpoint(line){breakpoints.add(Number(line));},removeBreakpoint(line){breakpoints.delete(Number(line));},onBreakpoint(fn){onBreakpoint=typeof fn==='function'?fn:()=>{};},onStep(fn){onStep=typeof fn==='function'?fn:()=>{};},getTrace(){return trace.slice();},clear(){trace.length=0;},hit(node,env){const frame=snapshot(node,env);trace.push(frame);if(trace.length>500)trace.shift();onStep(frame);if(frame.line&&breakpoints.has(frame.line))onBreakpoint(frame)}};
 }
 function targetNavigate(destination){if(typeof window!=='undefined')window.location.href=destination}
-function runStatements(statements,env,functions,renderContext){for(const s of statements){renderContext.currentNode=s;if(renderContext.debugger)renderContext.debugger.hit(s,env,functions);try{switch(s.type){case 'style':{const id='luma-style-'+String(renderContext.pageName||'page').replace(/[^a-z0-9_-]/gi,'-')+'-'+(s.loc?s.loc.offset:'global');let sheet=renderContext.doc.getElementById(id);if(!sheet){sheet=renderContext.doc.createElement('style');sheet.id=id;renderContext.doc.head.appendChild(sheet)}if(sheet.textContent!==s.css)sheet.textContent=s.css;break;}case 'title':renderContext.doc.title=String(evaluate(s.value,env,functions))+' · Luma';break;case 'declare':{if(!Object.prototype.hasOwnProperty.call(env,'__lumaDeclarationSites'))Object.defineProperty(env,'__lumaDeclarationSites',{value:new Map(),enumerable:false});const site=s.loc?s.loc.offset:null;if(env.__lumaDeclarationSites.has(s.name)){if(env.__lumaDeclarationSites.get(s.name)!==site)throw new Error('Bu kapsamda değişken zaten tanımlı: '+s.name);break;}env.__lumaDeclarationSites.set(s.name,site);const value=evaluate(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!Object.prototype.hasOwnProperty.call(env,'__lumaConstBindings'))Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}break;}case 'assign':{
+function runStatements(statements,env,functions,renderContext){for(const s of statements){renderContext.currentNode=s;if(renderContext.debugger)renderContext.debugger.hit(s,env,functions);try{switch(s.type){case 'script':break;case 'style':{const id='luma-style-'+String(renderContext.pageName||'page').replace(/[^a-z0-9_-]/gi,'-')+'-'+(s.loc?s.loc.offset:'global');let sheet=renderContext.doc.getElementById(id);if(!sheet){sheet=renderContext.doc.createElement('style');sheet.id=id;renderContext.doc.head.appendChild(sheet)}if(sheet.textContent!==s.css)sheet.textContent=s.css;break;}case 'title':renderContext.doc.title=String(evaluate(s.value,env,functions))+' · Luma';break;case 'declare':{if(!Object.prototype.hasOwnProperty.call(env,'__lumaDeclarationSites'))Object.defineProperty(env,'__lumaDeclarationSites',{value:new Map(),enumerable:false});const site=s.loc?s.loc.offset:null;if(env.__lumaDeclarationSites.has(s.name)){if(env.__lumaDeclarationSites.get(s.name)!==site)throw new Error('Bu kapsamda değişken zaten tanımlı: '+s.name);break;}env.__lumaDeclarationSites.set(s.name,site);const value=evaluate(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!Object.prototype.hasOwnProperty.call(env,'__lumaConstBindings'))Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}break;}case 'assign':{
  if(renderContext.rendering&&!renderContext.inEvent&&!renderContext.functionDepth){if(renderContext.executedAssignments.has(s))break;renderContext.executedAssignments.add(s)}
  const target=s.target||{type:'variable',name:s.name};const value=evaluate(s.value,env,functions);
  if(target.type==='variable'){let scope=env;while(scope&&!Object.prototype.hasOwnProperty.call(scope,target.name))scope=Object.getPrototypeOf(scope);if(!scope||scope===Object.prototype)throw new Error('Tanımsız değişkene atama: '+target.name);if(scope.__lumaConstBindings&&scope.__lumaConstBindings.has(target.name))throw new Error('const değişkenine yeniden değer atanamaz: '+target.name);scope[target.name]=value}
@@ -321,6 +394,7 @@ function executeLuma(source,targetWindow){
  const root=doc.getElementById('app');
  if(!root)throw new Error('HTML içinde #app kökü bulunamadı');
  doc.querySelectorAll('style[id^="luma-style-"]').forEach(sheet=>sheet.remove());
+ doc.querySelectorAll('script[data-luma-generated]').forEach(script=>script.remove());
  root.replaceChildren();
  const style=doc.createElement('style');
  style.textContent='body{margin:0;padding:24px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{width:100%;max-width:760px;margin:auto}.luma-error{white-space:pre-wrap;background:#351820;color:#ffd9df;padding:16px;border-radius:12px}button,input{font:inherit;padding:10px;border-radius:8px}';
@@ -359,7 +433,15 @@ function executeLuma(source,targetWindow){
   ctx.refreshQueued=true;
   queueMicrotask(()=>{ctx.refreshQueued=false;try{render()}catch(e){ctx.error(e)}});
  };
- render();targetWindow.LumaDebugger=ctx.debugger;
+ render();
+ for(const block of page.body.filter(statement=>statement.type==='script')){
+  const script=doc.createElement('script');
+  script.setAttribute('data-luma-generated','');
+  if(block.module)script.type='module';
+  script.textContent=block.code+String.fromCharCode(10)+'//# sourceURL=luma-'+String(page.name).replace(/[^a-z0-9_-]/gi,'-')+'.js';
+  doc.body.appendChild(script);
+ }
+ targetWindow.LumaDebugger=ctx.debugger;
  return page.name;
 }
 function mountProject(entrySource,files,targetWindow,entryPath='main.luma'){
@@ -370,6 +452,6 @@ function mountProject(entrySource,files,targetWindow,entryPath='main.luma'){
  const entry=visit(entrySource,String(entryPath||'main.luma'));const page=entry.pages[0];if(!page)throw new Error('Giriş LUMA dosyasında page bulunamadı');return executeLuma({type:'program',pages:[{...page,body:[...exported,...page.body]}]},targetWindow);
 }
 function createState(initial={},onChange=()=>{}){if(!initial||typeof initial!=='object'||Array.isArray(initial))throw new TypeError('state başlangıcı bir nesne olmalı');const proxy=new Proxy({...initial},{set(target,key,value){const old=target[key];if(Object.is(old,value))return true;target[key]=value;onChange({key, value, old, state:proxy});return true},deleteProperty(target,key){if(!(key in target))return true;const old=target[key];delete target[key];onChange({key, value:undefined, old, state:proxy});return true}});return proxy;}
-const LumaRuntime={lex, Parser, compile, evaluate, mount:executeLuma, mountProject, createState, createDebugger, version:"1.2.0"};
+const LumaRuntime={lex, Parser, compile, evaluate, mount:executeLuma, mountProject, createState, createDebugger, version:"1.5.0"};
 if(typeof window!=="undefined")window.LumaRuntime=LumaRuntime;
 if(typeof module!=="undefined"&&module.exports)module.exports=LumaRuntime;
