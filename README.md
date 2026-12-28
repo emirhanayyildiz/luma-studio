@@ -1,4 +1,4 @@
-# ✨ Luma Studio (`v1.4.0`)
+# ✨ Luma Studio (`v1.5.0`)
 
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-delta.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
 
@@ -205,3 +205,33 @@ MIT. See [LICENSE](LICENSE).
 The runtime now supports additional modern expression operators: nullish coalescing (`??`), exponentiation (`**`, right-associative), conditional expressions (`test ? yes : no`), optional member access (`value?.property`), and optional method calls (`value?.method()`). These features are covered by runtime smoke tests.
 
 **Compatibility boundary:** This is an incremental expansion, not full ECMAScript compatibility. Arrow function expressions (single and parenthesized parameters) are supported. Template literals, destructuring, spread/rest, classes, generators, the complete Promise API, and full browser Web APIs remain outside the current compatibility scope. LUMA 1.4.0 must not be described as a JavaScript replacement.
+
+
+## Native JavaScript blocks (1.5.0)
+
+LUMA pages now support `script { ... }` blocks. The block is parsed as raw JavaScript and executed by the browser's native ECMAScript engine in the preview document after the LUMA UI has rendered. This enables current browser JavaScript syntax and semantics—including template literals, destructuring, spread/rest, classes, generators, promises, async/await, modules where supported by the host integration, and the full browser DOM/Web API surface—without reimplementing the ECMAScript language parser inside LUMA.
+
+```luma
+page NativeExample {
+  text "Waiting" [id: "result"]
+  button "Run" [id: "run"]
+
+  script {
+    const values = [1, 2, 3];
+    const [first, ...rest] = values;
+    class Counter {
+      constructor(value) { this.value = value; }
+      next() { return this.value + 1; }
+    }
+    document.querySelector("#run").addEventListener("click", async () => {
+      const message = `Result: ${new Counter(first).next()} / ${rest.join(", ")}`;
+      const { message: output } = await Promise.resolve({ message });
+      document.querySelector("#result").textContent = output;
+    });
+  }
+}
+```
+
+The native block executes inside Luma Studio's sandboxed preview iframe. JavaScript inside that block has the same capabilities as ordinary JavaScript in that preview frame; it is not restricted by the smaller safe expression evaluator used by LUMA's declarative expressions. The standalone exported HTML runs in the page's normal browser context, as expected for user-authored JavaScript.
+
+**Compatibility model:** LUMA's declarative expression syntax and the native `script` block are complementary. The former remains a compact UI language; the latter delegates JavaScript compatibility to the browser engine. External module imports still depend on browser URL/CORS and module-loading rules.
