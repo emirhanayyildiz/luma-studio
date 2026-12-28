@@ -1,6 +1,21 @@
 /* Luma standalone runtime. Generated pages need no Luma Studio. */
 /* Luma Engine: tokenizer + parser + compile API. No DOM dependency. */
 function sourceError(source,pos,message){const before=source.slice(0,pos);const line=before.split('\n').length;const column=pos-(before.lastIndexOf('\n')+1)+1;const e=new SyntaxError(`${message} (satır ${line}, sütun ${column})`);e.lumaLocation={offset:pos,line,column};return e}
+function readRawBlock(source,open,pos,label){
+  let depth=1,quote='',escaped=false,comment=false,lineComment=false;
+  for(let i=open+1;i<source.length;i++){
+    const ch=source[i],next=source[i+1];
+    if(lineComment){if(ch==='\\n')lineComment=false;continue}
+    if(comment){if(ch==='*'&&next==='/'){comment=false;i++}continue}
+    if(quote){if(escaped){escaped=false;continue}if(ch==='\\\\'){escaped=true;continue}if(ch===quote)quote='';continue}
+    if(ch==='/'&&next==='*'){comment=true;i++;continue}
+    if(ch==='/'&&next==='/'){lineComment=true;i++;continue}
+    if(ch==='"'||ch==="'"||ch==='\x60'){quote=ch;continue}
+    if(ch==='{')depth++;
+    else if(ch==='}'&&--depth===0)return {code:source.slice(open+1,i),end:i+1};
+  }
+  throw sourceError(source,pos,'Kapatılmamış '+label+' bloğu');
+}
 function lex(source){
   const out=[];let i=0;
   const push=(type,value,pos)=>out.push({type,value,pos});
@@ -9,7 +24,11 @@ function lex(source){
     if(source.startsWith('//',i)){while(i<source.length&&source[i]!=='\n')i++;continue}
     if(source.startsWith('/*',i)){const end=source.indexOf('*/',i+2);if(end<0)throw sourceError(source,i,'Kapatılmamış yorum');i=end+2;continue}
     const pos=i;
-    if(source.startsWith('style',i)&&!/[\w$]/.test(source[i+5]||'')&&/\s/.test(source[i+5]||'')){
+    if(source.startsWith('script',i)&&!/[\\w$]/.test(source[i+6]||'')&&/\\s/.test(source[i+6]||'')){
+      let open=i+6;while(open<source.length&&/\\s/.test(source[open]))open++;
+      if(source[open]==='{'){const raw=readRawBlock(source,open,pos,'script');push('js',raw.code,pos);i=raw.end;continue}
+    }
+    if(source.startsWith('style',i)&&!/[\\w$]/.test(source[i+5]||'')&&/\\s/.test(source[i+5]||'')){
       let open=i+5;while(open<source.length&&/\s/.test(source[open]))open++;
       if(source[open]==='{'){
         let depth=1,j=open+1,quote='',escaped=false,comment=false,lineComment=false;
@@ -48,6 +67,7 @@ class Parser{
  statement(){const token=this.t[this.i]||{pos:this.source.length};const node=this._statement();if(node&&typeof node==='object'&&!node.loc){const before=this.source.slice(0,token.pos);node.loc={offset:token.pos,line:before.split('\n').length,column:token.pos-(before.lastIndexOf('\n')+1)+1};}return node}
  _statement(){
   if(this.t[this.i].type==='css'){const css=this.next();return {type:'style',css:css.value}}
+  if(this.t[this.i].type==='js'){const js=this.next();return {type:'script',code:js.value}}
   if(this.peek('export')){this.next();const exported=this._statement();if(!['fn','declare'].includes(exported.type))throw this.err('Yalnızca fn, let veya const dışa aktarılabilir');exported.exported=true;return exported}
   if(this.peek('title')){this.next();this.need(':');return {type:'title',value:this.expr()}}
   if(['box','text','button','input','image','link','form','div','p','a','img','audio','track','fieldset','legend','datalist','optgroup','output','canvas','header','nav','main','section','article','aside','footer','h1','h2','h3','h4','h5','h6','span','strong','em','small','ul','ol','li','label','textarea','select','option','hr','br','table','thead','tbody','tr','th','td','details','summary','figure','figcaption','address','blockquote','code','pre','kbd','mark','sub','sup','dl','dt','dd','caption','colgroup','col','progress','meter','time','picture','video','source'].some(x=>this.peek(x)))return this.component();
@@ -248,7 +268,7 @@ function createDebugger(){
  return {setBreakpoints(lines){breakpoints.clear();for(const line of lines||[])if(Number.isInteger(Number(line))&&Number(line)>0)breakpoints.add(Number(line));},addBreakpoint(line){breakpoints.add(Number(line));},removeBreakpoint(line){breakpoints.delete(Number(line));},onBreakpoint(fn){onBreakpoint=typeof fn==='function'?fn:()=>{};},onStep(fn){onStep=typeof fn==='function'?fn:()=>{};},getTrace(){return trace.slice();},clear(){trace.length=0;},hit(node,env){const frame=snapshot(node,env);trace.push(frame);if(trace.length>500)trace.shift();onStep(frame);if(frame.line&&breakpoints.has(frame.line))onBreakpoint(frame)}};
 }
 function targetNavigate(destination){if(typeof window!=='undefined')window.location.href=destination}
-function runStatements(statements,env,functions,renderContext){for(const s of statements){renderContext.currentNode=s;if(renderContext.debugger)renderContext.debugger.hit(s,env,functions);try{switch(s.type){case 'style':{const id='luma-style-'+String(renderContext.pageName||'page').replace(/[^a-z0-9_-]/gi,'-')+'-'+(s.loc?s.loc.offset:'global');let sheet=renderContext.doc.getElementById(id);if(!sheet){sheet=renderContext.doc.createElement('style');sheet.id=id;renderContext.doc.head.appendChild(sheet)}if(sheet.textContent!==s.css)sheet.textContent=s.css;break;}case 'title':renderContext.doc.title=String(evaluate(s.value,env,functions))+' · Luma';break;case 'declare':{if(!Object.prototype.hasOwnProperty.call(env,'__lumaDeclarationSites'))Object.defineProperty(env,'__lumaDeclarationSites',{value:new Map(),enumerable:false});const site=s.loc?s.loc.offset:null;if(env.__lumaDeclarationSites.has(s.name)){if(env.__lumaDeclarationSites.get(s.name)!==site)throw new Error('Bu kapsamda değişken zaten tanımlı: '+s.name);break;}env.__lumaDeclarationSites.set(s.name,site);const value=evaluate(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!Object.prototype.hasOwnProperty.call(env,'__lumaConstBindings'))Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}break;}case 'assign':{
+function runStatements(statements,env,functions,renderContext){for(const s of statements){renderContext.currentNode=s;if(renderContext.debugger)renderContext.debugger.hit(s,env,functions);try{switch(s.type){case 'script':break;case 'style':{const id='luma-style-'+String(renderContext.pageName||'page').replace(/[^a-z0-9_-]/gi,'-')+'-'+(s.loc?s.loc.offset:'global');let sheet=renderContext.doc.getElementById(id);if(!sheet){sheet=renderContext.doc.createElement('style');sheet.id=id;renderContext.doc.head.appendChild(sheet)}if(sheet.textContent!==s.css)sheet.textContent=s.css;break;}case 'title':renderContext.doc.title=String(evaluate(s.value,env,functions))+' · Luma';break;case 'declare':{if(!Object.prototype.hasOwnProperty.call(env,'__lumaDeclarationSites'))Object.defineProperty(env,'__lumaDeclarationSites',{value:new Map(),enumerable:false});const site=s.loc?s.loc.offset:null;if(env.__lumaDeclarationSites.has(s.name)){if(env.__lumaDeclarationSites.get(s.name)!==site)throw new Error('Bu kapsamda değişken zaten tanımlı: '+s.name);break;}env.__lumaDeclarationSites.set(s.name,site);const value=evaluate(s.value,env,functions);env[s.name]=value;if(s.kind==='const'){if(!Object.prototype.hasOwnProperty.call(env,'__lumaConstBindings'))Object.defineProperty(env,'__lumaConstBindings',{value:new Set(),enumerable:false});env.__lumaConstBindings.add(s.name)}break;}case 'assign':{
  if(renderContext.rendering&&!renderContext.inEvent&&!renderContext.functionDepth){if(renderContext.executedAssignments.has(s))break;renderContext.executedAssignments.add(s)}
  const target=s.target||{type:'variable',name:s.name};const value=evaluate(s.value,env,functions);
  if(target.type==='variable'){let scope=env;while(scope&&!Object.prototype.hasOwnProperty.call(scope,target.name))scope=Object.getPrototypeOf(scope);if(!scope||scope===Object.prototype)throw new Error('Tanımsız değişkene atama: '+target.name);if(scope.__lumaConstBindings&&scope.__lumaConstBindings.has(target.name))throw new Error('const değişkenine yeniden değer atanamaz: '+target.name);scope[target.name]=value}
@@ -340,6 +360,7 @@ function executeLuma(source,targetWindow){
  const root=doc.getElementById('app');
  if(!root)throw new Error('HTML içinde #app kökü bulunamadı');
  doc.querySelectorAll('style[id^="luma-style-"]').forEach(sheet=>sheet.remove());
+ doc.querySelectorAll('script[data-luma-generated]').forEach(script=>script.remove());
  root.replaceChildren();
  const style=doc.createElement('style');
  style.textContent='body{margin:0;padding:24px;background:#0d0d12;color:#f5f3ff;font:15px system-ui}#app{width:100%;max-width:760px;margin:auto}.luma-error{white-space:pre-wrap;background:#351820;color:#ffd9df;padding:16px;border-radius:12px}button,input{font:inherit;padding:10px;border-radius:8px}';
@@ -378,7 +399,14 @@ function executeLuma(source,targetWindow){
   ctx.refreshQueued=true;
   queueMicrotask(()=>{ctx.refreshQueued=false;try{render()}catch(e){ctx.error(e)}});
  };
- render();targetWindow.LumaDebugger=ctx.debugger;
+ render();
+ for(const block of page.body.filter(statement=>statement.type==='script')){
+  const script=doc.createElement('script');
+  script.setAttribute('data-luma-generated','');
+  script.textContent=block.code+'\\n//# sourceURL=luma-'+String(page.name).replace(/[^a-z0-9_-]/gi,'-')+'.js';
+  doc.body.appendChild(script);
+ }
+ targetWindow.LumaDebugger=ctx.debugger;
  return page.name;
 }
 function mountProject(entrySource,files,targetWindow,entryPath='main.luma'){
