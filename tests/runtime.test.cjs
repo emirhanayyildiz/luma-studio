@@ -172,3 +172,10 @@ test('optional member and optional method calls short-circuit nullish values', (
   assert.equal(runtime.evaluate(method, {profile:null}, {}), undefined);
   assert.equal(runtime.evaluate(method, {profile:'luma'}, {}), 'LUMA');
 });
+
+test('nullish coalescing short-circuits its fallback expression', () => {
+  let calls = 0;
+  const expr = runtime.compile('page A { text (0 ?? probe()) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(expr, {}, {probe: () => { calls++; return 7; }}), 0);
+  assert.equal(calls, 0);
+});
