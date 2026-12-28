@@ -118,7 +118,7 @@ const path=require('node:path');
         constructor(value) { this.value = value; }
         increment() { return this.value + 1; }
       }
-      function* sequence() { yield first; yield ...rest; }
+      function* sequence() { yield first; for (const item of rest) yield item; }
       const generated = [...sequence()].join(",");
       const message = \`Native ${new Counter(first).increment()} / ${generated} / ${rest.join("-")}\`;
       const run = async () => {
