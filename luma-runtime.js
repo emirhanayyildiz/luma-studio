@@ -28,7 +28,7 @@ function lex(source){
       let open=i+6;while(open<source.length&&/[ \t\r\n]/.test(source[open]))open++;
       if(source[open]==='{'){const raw=readRawBlock(source,open,pos,'script');push('js',raw.code,pos);i=raw.end;continue}
     }
-    if(source.startsWith('style',i)&&!/[\\w$]/.test(source[i+5]||'')&&/\\s/.test(source[i+5]||'')){
+    if(source.startsWith('style',i)&&!/[A-Za-z0-9_$]/.test(source[i+5]||'')&&/[ \t\r\n]/.test(source[i+5]||'')){
       let open=i+5;while(open<source.length&&/\s/.test(source[open]))open++;
       if(source[open]==='{'){
         let depth=1,j=open+1,quote='',escaped=false,comment=false,lineComment=false;
@@ -403,7 +403,7 @@ function executeLuma(source,targetWindow){
  for(const block of page.body.filter(statement=>statement.type==='script')){
   const script=doc.createElement('script');
   script.setAttribute('data-luma-generated','');
-  script.textContent=block.code+'\\n//# sourceURL=luma-'+String(page.name).replace(/[^a-z0-9_-]/gi,'-')+'.js';
+  script.textContent=block.code+String.fromCharCode(10)+'//# sourceURL=luma-'+String(page.name).replace(/[^a-z0-9_-]/gi,'-')+'.js';
   doc.body.appendChild(script);
  }
  targetWindow.LumaDebugger=ctx.debugger;
