@@ -208,3 +208,10 @@ test('native JavaScript blocks reject missing closing braces', () => {
 });
 
 console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
+
+test('native JavaScript module blocks are identified', () => {
+  const ast = runtime.compile('page Native { script module { import { value } from "./value.js"; export const answer = value; } }');
+  assert.equal(ast.pages[0].body[0].type, 'script');
+  assert.equal(ast.pages[0].body[0].module, true);
+  assert.match(ast.pages[0].body[0].code, /export const answer/);
+});
