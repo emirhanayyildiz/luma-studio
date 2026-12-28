@@ -197,7 +197,7 @@ test('arrow function parameters reject duplicates and invalid lists', () => {
 
 
 test('native JavaScript blocks are preserved as raw source', () => {
-  const source = 'page Native { script { const item = { nested: { value: "}" } }; /* } comment */ const label = `value: ${item.nested.value}`; } text "ready" }';
+  const source = 'page Native { script { const item = { nested: { value: "}" } }; /* } comment */ const closing = /}/; const label = `value: ${item.nested.value}`; } text "ready" }';
   const ast = runtime.compile(source);
   assert.equal(ast.pages[0].body[0].type, 'script');
   assert.match(ast.pages[0].body[0].code, /const item/);
