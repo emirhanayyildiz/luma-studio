@@ -209,7 +209,7 @@ The runtime now supports additional modern expression operators: nullish coalesc
 
 ## Native JavaScript blocks (1.5.0)
 
-LUMA pages now support `script { ... }` blocks. The block is parsed as raw JavaScript and executed by the browser's native ECMAScript engine in the preview document after the LUMA UI has rendered. This enables current browser JavaScript syntax and semantics—including template literals, destructuring, spread/rest, classes, generators, promises, async/await, dynamic imports and host-loaded modules where supported by the browser, and the full browser DOM/Web API surface—without reimplementing the ECMAScript language parser inside LUMA.
+LUMA pages now support `script { ... }` and `script module { ... }` blocks. The block is parsed as raw JavaScript and executed by the browser's native ECMAScript engine in the preview document after the LUMA UI has rendered. This enables current browser JavaScript syntax and semantics—including template literals, destructuring, spread/rest, classes, generators, promises, async/await, static and dynamic ES module imports/exports where supported by the browser, and the full browser DOM/Web API surface—without reimplementing the ECMAScript language parser inside LUMA.
 
 ```luma
 page NativeExample {
@@ -234,4 +234,4 @@ page NativeExample {
 
 The native block executes inside Luma Studio's sandboxed preview iframe. JavaScript inside that block has the same capabilities as ordinary JavaScript in that preview frame; it is not restricted by the smaller safe expression evaluator used by LUMA's declarative expressions. The standalone exported HTML runs in the page's normal browser context, as expected for user-authored JavaScript.
 
-**Compatibility model:** LUMA's declarative expression syntax and the native `script` block are complementary. The former remains a compact UI language; the latter delegates JavaScript compatibility to the browser engine. External module imports still depend on browser URL/CORS and module-loading rules.
+**Compatibility model:** LUMA's declarative expression syntax and the native `script` block are complementary. The former remains a compact UI language; the latter delegates JavaScript compatibility to the browser engine. Module blocks use the browser's native module loader; imports still depend on URL resolution, CORS and browser module-loading rules.
