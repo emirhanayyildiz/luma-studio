@@ -157,3 +157,18 @@ test('runtime exposes debugger controller', () => {
 });
 
 console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
+
+test('modern operators: nullish coalescing, exponentiation and ternary', () => {
+  const expr = source => runtime.compile('page A { text (' + source + ') }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(expr('null ?? "fallback"'), {}, {}), 'fallback');
+  assert.equal(runtime.evaluate(expr('0 ?? 9'), {}, {}), 0);
+  assert.equal(runtime.evaluate(expr('2 ** 3 ** 2'), {}, {}), 512);
+  assert.equal(runtime.evaluate(expr('5 > 3 ? "yes" : "no"'), {}, {}), 'yes');
+});
+test('optional member and optional method calls short-circuit nullish values', () => {
+  const member = runtime.compile('page A { text (profile?.name) }').pages[0].body[0].labelExpr;
+  const method = runtime.compile('page A { text (profile?.toUpperCase()) }').pages[0].body[0].labelExpr;
+  assert.equal(runtime.evaluate(member, {profile:null}, {}), undefined);
+  assert.equal(runtime.evaluate(method, {profile:null}, {}), undefined);
+  assert.equal(runtime.evaluate(method, {profile:'luma'}, {}), 'LUMA');
+});
