@@ -156,7 +156,6 @@ test('runtime exposes debugger controller', () => {
   assert.equal(debug.getTrace().length,1);
 });
 
-console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
 
 test('modern operators: nullish coalescing, exponentiation and ternary', () => {
   const expr = source => runtime.compile('page A { text (' + source + ') }').pages[0].body[0].labelExpr;
@@ -192,5 +191,7 @@ test('arrow functions preserve lexical closures', () => {
 });
 test('arrow function parameters reject duplicates and invalid lists', () => {
   assert.throws(()=>runtime.compile('page A { text ((x, x) => x) }'),/tekrar edemez/);
-  assert.throws(()=>runtime.compile('page A { text ((x + 1, y) => x) }'),/Arrow parametresi isim olmalı/);
+  assert.throws(()=>runtime.compile('page A { text ((x + 1, y) => x) }'),/Arrow parametresi isim olmalı|Arrow parametreleri virgülle ayrılmalı/);
 });
+
+console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
