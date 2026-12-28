@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const runtime = require('../luma-runtime.js');
 let checks = 0;
 function test(name, fn) { fn(); checks++; console.log('✓ ' + name); }
-test('runtime exports stable API', () => { assert.equal(runtime.version,'1.4.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
+test('runtime exports stable API', () => { assert.equal(runtime.version,'1.5.0'); assert.equal(typeof runtime.compile,'function'); assert.equal(typeof runtime.mount,'function'); assert.equal(typeof runtime.createState,'function'); });
 test('state emits set changes', () => { const events=[]; const state=runtime.createState({count:0},e=>events.push(e)); state.count=1; assert.equal(events.length,1); assert.equal(events[0].old,0); assert.equal(events[0].value,1); });
 test('state ignores identical values', () => { let n=0; const s=runtime.createState({x:1},()=>n++); s.x=1; assert.equal(n,0); });
 test('state reports deletions', () => { let event; const s=runtime.createState({x:1},e=>event=e); delete s.x; assert.equal(event.key,'x'); assert.equal(event.value,undefined); });
@@ -195,3 +195,14 @@ test('arrow function parameters reject duplicates and invalid lists', () => {
 });
 
 console.log(`Luma runtime tests passed (${checks} tests + advanced feature assertions).`);
+
+test('native JavaScript blocks are preserved as raw source', () => {
+  const source = 'page Native { script { const item = { nested: { value: "}" } }; // } comment\\n const label = `value: ${item.nested.value}`; } text "ready" }';
+  const ast = runtime.compile(source);
+  assert.equal(ast.pages[0].body[0].type, 'script');
+  assert.match(ast.pages[0].body[0].code, /const item/);
+  assert.equal(ast.pages[0].body[1].type, 'component');
+});
+test('native JavaScript blocks reject missing closing braces', () => {
+  assert.throws(() => runtime.compile('page Broken { script { const value = 1; }'), /Kapatılmamış script bloğu/);
+});
