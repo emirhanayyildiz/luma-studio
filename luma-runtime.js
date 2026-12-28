@@ -74,7 +74,17 @@ class Parser{
   else if(t.value==='true'||t.value==='false'||t.value==='null')left={type:'literal',value:t.value==='true'?true:t.value==='false'?false:null};
   else if(t.value==='!'||t.value==='-')left={type:'unary',op:t.value,arg:this.expr(7)};
   else if(t.value==='await')left={type:'await',arg:this.expr(7)};
-  else if(t.value==='('){left=this.expr();this.need(')')}
+  else if(t.value==='('){
+    let close=this.i,depth=1;
+    while(close<this.t.length&&depth){if(this.t[close].value==='(')depth++;else if(this.t[close].value===')')depth--;close++}
+    const isArrow=depth===0&&this.t[close]&&this.t[close].value==='=>';
+    if(isArrow){
+      const params=[];let j=this.i;
+      while(j<close-1){const token=this.t[j];if(token.type!=='id')throw this.err('Arrow parametresi isim olmalı');params.push(token.value);j++;if(j<close-1){if(this.t[j].value!==',')throw this.err('Arrow parametreleri virgülle ayrılmalı');j++}}
+      if(new Set(params).size!==params.length)throw this.err('Arrow parametresi tekrar edemez');
+      this.i=close;left={type:'arrowParams',params};
+    }else{left=this.expr();this.need(')')}
+  }
   else if(t.value==='['){const items=[];while(!this.peek(']')){items.push(this.expr());if(!this.peek(','))break;this.next()}this.need(']');left={type:'array',items}}
   else if(t.value==='{'){const entries=[];while(!this.peek('}')){const key=this.next();if(!['id','string','number'].includes(key.type))throw this.err('Nesne anahtarı bekleniyordu');if(['__proto__','prototype','constructor'].includes(String(key.value)))throw this.err('Güvenli olmayan nesne anahtarı');this.need(':');entries.push({key:String(key.value),value:this.expr()});if(!this.peek(','))break;this.next()}this.need('}');left={type:'object',entries}}
   else if(t.type==='id')left={type:'variable',name:t.value};
@@ -82,13 +92,15 @@ class Parser{
   while(true){
    const op=this.t[this.i].value;
    if(op==='['&&min===0&&this.t[this.i+1]&&(this.t[this.i+1].type==='id'||this.t[this.i+1].type==='string'||this.t[this.i+1].type==='number')&&this.t[this.i+2]?.value===':')break;
-   const prec={'??':1,'||':1,'?':1,'&&':2,'==':3,'===':3,'!=':3,'!==':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6,'**':7,'.':8,'?.':8,'[':9,'(':10}[op]||0;
+   const prec={'??':1,'||':1,'?':1,'&&':2,'==':3,'===':3,'!=':3,'!==':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6,'**':7,'.':8,'?.':8,'[':9,'(':10,'=>':0.5}[op]||0;
    if(prec<=min)break;
    this.next();
    if(op==='('){const args=[];while(!this.peek(')')){args.push(this.expr());if(!this.peek(','))break;this.next()}this.need(')');left={type:'call',callee:left,args};continue}
    if(op==='['){const index=this.expr();this.need(']');left={type:'index',object:left,index};continue}
    if(op==='.'||op==='?.'){if(op==='?.'&&this.peek('(')){this.next();const args=[];while(!this.peek(')')){args.push(this.expr());if(!this.peek(','))break;this.next()}this.need(')');left={type:'call',callee:left,args,optional:true};continue}left={type:'member',object:left,property:this.id(),optional:op==='?.'};continue}
-   if(op==='?'){const yes=this.expr();this.need(':');const no=this.expr(prec-1);left={type:'conditional',test:left,yes,no};continue}const right=this.expr(op==='**'?prec-1:prec);left={type:'binary',op,left,right};
+   if(op==='?'){const yes=this.expr();this.need(':');const no=this.expr(prec-1);left={type:'conditional',test:left,yes,no};continue}
+   if(op==='=>'){const params=left.type==='arrowParams'?left.params:left.type==='variable'?[left.name]:null;if(!params)throw this.err('Arrow fonksiyonu parametre listesi bekliyor');const body=this.expr(0);left={type:'arrow',params,body};continue}
+   const right=this.expr(op==='**'?prec-1:prec);left={type:'binary',op,left,right};
   }
   return left;
  }
@@ -144,6 +156,11 @@ function evaluate(node,env,functions){
  if(node.type==='literal')return node.value;
  if(node.type==='variable'){if(node.name in env)return env[node.name];if(node.name in functions)return functions[node.name];if(node.name==='Math')return Math;if(node.name==='Object')return Object;if(node.name==='JSON')return JSON;throw new Error('Tanımsız değişken: '+node.name)}
  if(node.type==='array')return node.items.map(item=>evaluate(item,env,functions));
+ if(node.type==='arrow'){
+  const capturedEnv=env,capturedFunctions=functions;
+  const fn=(args)=>{const local=Object.create(capturedEnv);node.params.forEach((name,index)=>{local[name]=args[index]});return evaluate(node.body,local,capturedFunctions)};
+  fn.__lumaArity=node.params.length;return fn;
+ }
  if(node.type==='object'){const value=Object.create(null);for(const entry of node.entries)value[entry.key]=evaluate(entry.value,env,functions);return value}
  if(node.type==='unary'){const v=evaluate(node.arg,env,functions);return node.op==='!'?!v:-Number(v)}
  if(node.type==='conditional')return evaluate(node.test,env,functions)?evaluate(node.yes,env,functions):evaluate(node.no,env,functions);
@@ -372,6 +389,6 @@ function mountProject(entrySource,files,targetWindow,entryPath='main.luma'){
  const entry=visit(entrySource,String(entryPath||'main.luma'));const page=entry.pages[0];if(!page)throw new Error('Giriş LUMA dosyasında page bulunamadı');return executeLuma({type:'program',pages:[{...page,body:[...exported,...page.body]}]},targetWindow);
 }
 function createState(initial={},onChange=()=>{}){if(!initial||typeof initial!=='object'||Array.isArray(initial))throw new TypeError('state başlangıcı bir nesne olmalı');const proxy=new Proxy({...initial},{set(target,key,value){const old=target[key];if(Object.is(old,value))return true;target[key]=value;onChange({key, value, old, state:proxy});return true},deleteProperty(target,key){if(!(key in target))return true;const old=target[key];delete target[key];onChange({key, value:undefined, old, state:proxy});return true}});return proxy;}
-const LumaRuntime={lex, Parser, compile, evaluate, mount:executeLuma, mountProject, createState, createDebugger, version:"1.3.0"};
+const LumaRuntime={lex, Parser, compile, evaluate, mount:executeLuma, mountProject, createState, createDebugger, version:"1.4.0"};
 if(typeof window!=="undefined")window.LumaRuntime=LumaRuntime;
 if(typeof module!=="undefined"&&module.exports)module.exports=LumaRuntime;
