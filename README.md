@@ -1,17 +1,20 @@
-# ✨ Luma Studio (`v1.0.0`)
+# Luma Studio
 
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) [![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-delta.vercel.app/) [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![Live Playground](https://img.shields.io/badge/Live-Playground-7C3AED?logo=vercel&logoColor=white)](https://luma-studio-playground.vercel.app/)
+[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/emirhanayyildiz/luma-studio)
 
-**Luma**, sıfır dış bağımlılıkla geliştirilmiş, bildirimsel sözdizimine sahip bir **Web UI programlama dili** ve bağımsız çalışma zamanı motorudur.
+Luma is an experimental **declarative web UI language** with its own language pipeline and standalone JavaScript runtime. Luma Studio is a browser-based IDE for editing and previewing LUMA and common web project files.
 
-**Live demo:** [Luma Studio Playground](https://luma-studio-playground.vercel.app/)
+**Live playground:** [luma-studio-playground.vercel.app](https://luma-studio-playground.vercel.app/)
 
-## Key features
+## Core capabilities
 
-- **Zero dependencies:** Runs with plain JavaScript without requiring React, Vue, or another UI framework.
-- **Language engine:** Includes its own tokenizer, parser, and AST compiler.
-- **Language constructs:** Supports `page`, `box`, `text`, `button`, `input`, `image`, `link`, `form`, `let`/`const`, conditionals, loops, and custom functions.
-- **Reactive state:** A Proxy-based state API tracks changes and updates the UI.
+- **Standalone runtime:** Runs with plain JavaScript and does not require React, Vue, or another UI framework.
+- **Language pipeline:** Includes a tokenizer, parser, and AST compiler.
+- **Declarative syntax:** Supports constructs such as `page`, `box`, `text`, `button`, `input`, `image`, `link`, and `form`.
+- **Language features:** Includes variables, constants, conditionals, loops, and custom functions.
+- **Reactive state:** A Proxy-based state API tracks changes and updates the interface.
 - **Safety checks:** Blocks unsafe URL schemes such as `javascript:` and `vbscript:`.
 - **Diagnostics:** Reports syntax and runtime errors with line and column information.
 
@@ -33,38 +36,39 @@ page Counter {
 }
 ```
 
-## Luma Studio IDE 1.0.0
+## Luma Studio IDE
 
-The browser IDE now supports multi-file LUMA, HTML, CSS, JavaScript, and JSON projects; per-language syntax coloring; live sandboxed previews; basic language-aware validation; project import/export; diagnostics; command palette; find/replace; auto-indentation; and local autosave. The LUMA runtime remains a focused UI language runtime, not a full JavaScript implementation or a replacement for VS Code.
+The browser IDE includes:
 
-### Compatibility snapshot
+- Multi-file projects for LUMA, HTML, CSS, JavaScript, and JSON.
+- Language-aware syntax coloring and basic validation.
+- Live sandboxed previews.
+- Project import and export.
+- Diagnostics, command palette, and find/replace.
+- Auto-indentation and local autosave.
 
-| Capability | LUMA Studio 0.7.0 | Mature HTML/CSS/JS IDEs |
+The IDE is an evolving development environment. Its HTML, CSS, and JavaScript editing support is not intended to replace the full language tooling available in mature editors.
+
+## Compatibility scope
+
+| Capability | Current implementation | Mature web IDEs |
 |---|---|---|
-| LUMA / HTML / CSS / JS syntax coloring | Included (lightweight overlay) | Full parser-based tooling |
 | Multi-file editing | Included | Included |
 | Live preview | Included | Included |
-| Find/replace and command palette | Included | Included |
-| Syntax diagnostics | LUMA parser + basic HTML/CSS/JS checks | Language servers and full linters |
-| HTML/CSS/JS editing | Multi-file editing and preview | Full language support |
-| Breakpoint debugger | Not included | Commonly included |
-| Extensions and Git UI | Not included | Commonly included |
+| LUMA diagnostics | Tokenizer/parser diagnostics | Not applicable |
+| HTML/CSS/JS diagnostics | Basic validation | Full parser and language-server tooling |
+| Breakpoint debugger | Not included | Commonly available |
+| Extensions and integrated Git UI | Not included | Commonly available |
 
-## Performance benchmark
+## Performance and compatibility
 
-The current semantic compatibility and performance tests are documented in [BENCHMARK-REPORT.md](BENCHMARK-REPORT.md). In the 0.7.0 run, LUMA's median mount was 0.60 ms versus 0.20 ms for vanilla HTML/CSS/JS; median update time was 0.415 ms versus 0.070 ms. The correctness checks passed, but the runtime still needs optimization before claiming performance parity.
+See [BENCHMARK-REPORT.md](BENCHMARK-REPORT.md) for the test methodology and recorded results. In the documented 0.7.0 run, LUMA passed the listed correctness checks, but its median mount and update times were slower than the vanilla HTML/CSS/JavaScript comparison. Performance parity is not claimed.
 
-## Web playground
+The playground currently supports compiling and previewing the documented static components. It does not represent every runtime feature as fully implemented in the hosted environment.
 
-Try the supported Luma syntax in the browser:
+## Run locally
 
-**[Open Luma Studio Playground](https://luma-studio-playground.vercel.app/)**
-
-The playground currently compiles and previews the supported static components. Full event-handler execution and every runtime feature are not represented as complete in the playground.
-
-## Setup and tests
-
-Node.js 18+ is required:
+Node.js 18+ is required.
 
 ```bash
 git clone https://github.com/emirhanayyildiz/luma-studio.git
@@ -78,11 +82,11 @@ npm run test:unit
 - [x] Tokenizer, parser, and AST source locations
 - [x] Standalone runtime and single-HTML export
 - [x] Focus and form-state preservation during rerender
-- [ ] Full DOM diff and targeted updates
+- [ ] Full DOM diffing and targeted updates
 
 ## Developer
 
-**Emirhan Ayyıldız** — Software developer focused on web technologies and language tooling.
+Created and maintained by **[Emirhan Ayyıldız](https://github.com/emirhanayyildiz)**.
 
 ## License
 
