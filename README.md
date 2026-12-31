@@ -60,6 +60,10 @@ The IDE is an evolving development environment. Its HTML, CSS, and JavaScript ed
 | Breakpoint debugger | Not included | Commonly available |
 | Extensions and integrated Git UI | Not included | Commonly available |
 
+## Architecture
+
+See [docs/architecture.md](docs/architecture.md) for the language pipeline, design decisions, trade-offs, and validation scope.
+
 ## Performance and compatibility
 
 See [BENCHMARK-REPORT.md](BENCHMARK-REPORT.md) for the test methodology and recorded results. In the documented 0.7.0 run, LUMA passed the listed correctness checks, but its median mount and update times were slower than the vanilla HTML/CSS/JavaScript comparison. Performance parity is not claimed.
