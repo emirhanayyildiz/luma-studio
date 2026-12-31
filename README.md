@@ -64,6 +64,10 @@ The IDE is an evolving development environment. Its HTML, CSS, and JavaScript ed
 
 See [docs/architecture.md](docs/architecture.md) for the language pipeline, design decisions, trade-offs, and validation scope.
 
+## Screenshots
+
+The current interface is available in the [LUMA Web Playground](https://luma-studio-playground.vercel.app/). A mobile screenshot is planned for this section; no image file has been committed yet.
+
 ## Performance and compatibility
 
 See [BENCHMARK-REPORT.md](BENCHMARK-REPORT.md) for the test methodology and recorded results. In the documented 0.7.0 run, LUMA passed the listed correctness checks, but its median mount and update times were slower than the vanilla HTML/CSS/JavaScript comparison. Performance parity is not claimed.
