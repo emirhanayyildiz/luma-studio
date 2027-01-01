@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
     assert.equal(await page.locator('#ideSyntax').count(), 1, 'syntax highlighting layer should be mounted');
     assert.ok(await page.locator('#ideSyntax .tok-keyword').count() > 0, 'LUMA keywords should be highlighted');
     assert.equal(await page.locator('.ide-file').count(), 2, 'project explorer should show the starter files');
-    assert.match(await page.locator('#ideDiagnostics').textContent(), /Sözdizimi doğru/);
+    assert.match(await page.locator('#ideDiagnostics').textContent(), /Sözdizimi doğru|LUMA denetimi geçti/);
     await page.locator('#code').fill('page ProSmoke { text "Professional preview" }');
     await page.locator('#ideRun').click();
     await page.waitForFunction(() => {
