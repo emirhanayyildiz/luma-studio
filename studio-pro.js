@@ -90,6 +90,6 @@ const oldActivate=window.activate; // existing tab handlers remain authoritative
 byId('tabs').addEventListener('click',()=>setTimeout(()=>{refreshFiles();validate()},0));
 byId('runBtn').addEventListener('click',()=>setTimeout(renderPreview,0));
 window.addEventListener('beforeunload',()=>{try{files[active]=editor.value;localStorage.setItem('luma-studio-files',JSON.stringify(files))}catch(e){}});
-window.LumaStudioAPI={refreshFiles,validate,renderPreview,saveProject,getFiles:()=>files,getActive:()=>active};
+window.LumaStudioAPI={refreshFiles,validate,renderPreview,saveProject,getFiles:()=>files,getActive:()=>active,activateFile:name=>{if(!Object.prototype.hasOwnProperty.call(files,name))return false;activate(name);refreshFiles();validate();return true}};
 refreshFiles();validate();renderPreview();
 })();
