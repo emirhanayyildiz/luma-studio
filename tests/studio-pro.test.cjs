@@ -48,7 +48,7 @@ const { chromium } = require('playwright');
       window.eval(`files['index.html'] = '<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body><main id="hello">Hello web</main><script src="app.js"></script></body></html>';
 files['style.css'] = '#hello { color: red; }';
 files['app.js'] = 'document.getElementById("hello").textContent = "JS connected";';
-active = 'index.html'; activate(active); window.LumaStudioAPI.refreshFiles(); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
+window.LumaStudioAPI.activateFile('index.html'); window.LumaStudioAPI.renderPreview();`);
     });
     await page.waitForFunction(() => document.querySelector('#ideDiagnostics')?.textContent.includes('HTML'));
     const webPreview = await page.locator('#ideFrame').getAttribute('srcdoc');
@@ -56,12 +56,12 @@ active = 'index.html'; activate(active); window.LumaStudioAPI.refreshFiles(); wi
     assert.match(webPreview, /#hello \{ color: red; \}/);
     assert.match(webPreview, /JS connected/);
     await page.evaluate(() => {
-      window.eval(`active = 'style.css'; activate(active); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
+      window.eval(`window.LumaStudioAPI.activateFile('style.css'); window.LumaStudioAPI.renderPreview();`);
     });
     await page.waitForFunction(() => document.querySelector('#ideDiagnostics')?.textContent.includes('CSS'));
     assert.match(await page.locator('#ideFrame').getAttribute('srcdoc'), /CSS Önizleme/);
     await page.evaluate(() => {
-      window.eval(`active = 'app.js'; activate(active); window.LumaStudioAPI.validate(); window.LumaStudioAPI.renderPreview();`);
+      window.eval(`window.LumaStudioAPI.activateFile('app.js'); window.LumaStudioAPI.renderPreview();`);
     });
     await page.waitForFunction(() => document.querySelector('#ideDiagnostics')?.textContent.includes('JS'));
     assert.match(await page.locator('#ideFrame').getAttribute('srcdoc'), /JavaScript Önizleme/);
