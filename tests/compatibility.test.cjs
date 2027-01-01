@@ -51,8 +51,8 @@ const runtime = require('../luma-runtime.js');
     });
 
     assert.deepEqual(lumaBefore,vanillaBefore,'LUMA and native JavaScript should render the same semantic UI');
-    await page.locator('#increase').click();
-    const lumaAfter=await page.locator('#result').textContent();
+    await page.locator('#app #increase').click();
+    const lumaAfter=await page.locator('#app #result').textContent();
     const vanillaAfter=await page.evaluate(()=>{
       const root=document.getElementById('vanilla');root.replaceChildren();
       let count=1;const model={items:[2,3,4]};model.items[0]=model.items[0]+1;const p=document.createElement('p');const b=document.createElement('button');b.textContent='Increase';b.addEventListener('click',()=>{count++;p.textContent=String(model.items[0]+count+4)});p.textContent=String(model.items[0]+count+4);root.append(p,b);b.click();return p.textContent;
